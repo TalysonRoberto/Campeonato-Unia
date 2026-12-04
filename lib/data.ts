@@ -5,6 +5,7 @@ import TimeModel from '@/models/Time';
 import PartidaModel from '@/models/Partida';
 import TorneioModel from '@/models/Torneio';
 import AdminModel from '@/models/Admin';
+import { Jogador, normalizarJogadores } from './elos';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'dados.json');
@@ -39,6 +40,7 @@ function carregarDadosJson(): Dados {
   const dados: Dados = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
   dados.times.forEach(time => {
     if (!time.cor) time.cor = CORES_TIME[0].valor;
+    time.jogadores = normalizarJogadores(time.jogadores);
   });
   return dados;
 }
@@ -51,7 +53,7 @@ function salvarDadosJson(dados: Dados): void {
 export interface Time {
   id: string;
   nome: string;
-  jogadores: string[];
+  jogadores: Jogador[];
   logo: string;
   logoId?: string | null;
   cor: string;
@@ -116,7 +118,7 @@ function docToTime(doc: any): Time {
   return {
     id: doc._id.toString(),
     nome: doc.nome,
-    jogadores: doc.jogadores || [],
+    jogadores: normalizarJogadores(doc.jogadores),
     logo: doc.logo || '/img/logo.png',
     logoId: doc.logoId || null,
     cor: doc.cor || CORES_TIME[0].valor,

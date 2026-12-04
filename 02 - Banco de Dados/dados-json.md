@@ -4,64 +4,38 @@ area: campeonato
 status: ativo
 tokens: baixo
 fonte:
-  - data/dados.json
-  - server.js
-atualizado: 2026-11-03
-tags: [json, schema, persistencia]
+  - models/Time.ts
+  - models/Partida.ts
+  - models/Torneio.ts
+  - models/Admin.ts
+  - lib/mongodb.ts
+  - lib/gridfs.ts
+  - lib/elos.ts
+atualizado: 2026-12-04
+tags: [mongodb, mongoose, gridfs, schema]
 ---
 
 > [!tldr] TL;DR
-> Persistência em arquivo JSON (`data/dados.json`) com três coleções principais: `torneio`, `times` e `partidas`. O backend lê o arquivo inteiro, processa e sobrescreve. Sem schema relacional — estrutura validada manualmente nas rotas.
+> Persistência principal em MongoDB Atlas via Mongoose (`Time`, `Partida`, `Torneio`, `Admin`); logos ficam no GridFS. Jogadores aceitam formato novo `{nome, elo}` e strings antigas, normalizadas como elo `indefinido`.
 
-# Persistência: `data/dados.json`
+# Persistência MongoDB
 
-## Estrutura
-```json
-{
-  "torneio": {
-    "nome": "Campeonato Unia",
-    "faseAtual": "grupos",
-    "status": "Em andamento",
-    "dataInicio": null,
-    "dataFim": null
-  },
-  "times": [],
-  "partidas": [],
-  "configuracoes": {
-    "pontosVitoria": 50,
-    "formatoJogos": "MD3"
-  }
-}
-```
+## Coleções
+- **Time:** nome, jogadores, logo/logoId, cor e estatísticas (vitórias, empates, derrotas, pontos, mapas ganhos/perdidos).
+- **Partida:** times, data/horário, transmissão, fase, status, placar, mapas, estatísticas e vencedor.
+- **Torneio:** nome, fase atual, status e datas.
+- **Admin:** usuário e senha usados por `/api/admin/login`.
 
-## Entidades
-
-### `times`
-| Campo | Tipo | Descrição |
+## Jogadores e elos
+| Campo | Tipo | Observação |
 |---|---|---|
-| `id` | string | Gerado automaticamente |
-| `nome` | string | Nome do time |
-| `jogadores` | string[] | Nicks/tags dos jogadores |
-| `logo` | string | Caminho da imagem (`/img/times/...` ou `/img/logo.png`) |
-| `vitorias` | number | Contador de vitórias |
-| `derrotas` | number | Contador de derrotas |
-| `pontos` | number | Pontos acumulados |
+| `jogadores[].nome` | string | Nick do jogador |
+| `jogadores[].elo` | string | Valor do catálogo em `lib/elos.ts`; padrão `indefinido` |
 
-### `partidas`
-| Campo | Tipo | Descrição |
-|---|---|---|
-| `id` | string | Gerado automaticamente |
-| `timeA`, `timeB` | string | IDs dos times |
-| `data`, `horario` | string | Data e horário da partida |
-| `transmissao` | string | Link do YouTube |
-| `fase` | string | `grupos`, `semifinal`, `semifinal1`, `semifinal2`, `terceiro`, `final` |
-| `status` | string | `agendada`, `ao_vivo`, `finalizada` |
-| `placarA`, `placarB` | number | Placar da série MD3 |
-| `vencedor` | string | ID do time vencedor |
-| `mapas` | array | Mapas jogados (não implementado na UI) |
-| `estatisticas` | object | Dados estatísticos/observações |
+O campo usa `Schema.Types.Mixed` para compatibilidade: documentos antigos com `jogadores: string[]` continuam legíveis. `normalizarJogadores()` sempre entrega `{nome, elo}[]` às APIs/landing. Ao salvar pelo admin, o time passa a usar o formato novo.
 
-## Observações
-- O arquivo é lido em toda requisição e sobrescrito em toda escrita.
-- Uploads de logos vão para `public/img/times/` e o caminho relativo é salvo no JSON.
-- Não há backup automático; recomendado versionar `data/dados.json` no git.
+## Arquivos e ambiente
+- `MONGODB_URI` vem de `.env.local`/Vercel e não é versionada.
+- Upload de logo grava no GridFS; `logo` aponta para `/api/imagem/<logoId>`.
+- Ícones de elo são assets estáticos em `public/img/elos/`, não documentos do banco.
+- `data/dados.json` é apenas fallback local sem conexão configurada e está no `.gitignore`.

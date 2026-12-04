@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { carregarDados, getClassificacao, getChaveamento, faseDeGruposFinalizada } from '@/lib/data';
 import PlayoffBracket from './components/PlayoffBracket';
 import HeroVideo from './components/HeroVideo';
+import { getElo } from '@/lib/elos';
 
 export const dynamic = 'force-dynamic';
 
@@ -132,10 +133,19 @@ export default async function HomePage() {
                       <Image src={time.logo} alt={time.nome} width={176} height={176} className="w-full h-full object-contain drop-shadow-[0_0_15px_rgba(255,70,85,0.35)]" />
                     </div>
                     <h3 className="font-rajdhani font-bold text-2xl text-white mb-3">{time.nome}</h3>
-                    <div className="flex flex-wrap justify-center gap-2">
-                      {time.jogadores.map((jogador, i) => (
-                        <span key={i} className="px-3 py-1 bg-white/5 border border-white/10 text-gray-300 text-sm font-rajdhani tracking-wide">{jogador}</span>
-                      ))}
+                    <div className="w-full space-y-2">
+                      {time.jogadores.map((jogador, i) => {
+                        const elo = getElo(jogador.elo);
+                        return (
+                          <div key={i} className="flex items-center justify-between gap-4 px-3 py-2 bg-white/5 border border-white/10 text-left">
+                            <span className="text-gray-200 text-sm font-rajdhani tracking-wide truncate">{jogador.nome}</span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <Image src={`/img/elos/${elo.arquivo}`} alt={elo.nome} width={26} height={26} className="w-6 h-6 object-contain" />
+                              <span className="text-gray-400 text-xs font-rajdhani min-w-[76px] text-right">{elo.nome}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

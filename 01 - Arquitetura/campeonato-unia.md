@@ -6,60 +6,45 @@ tokens: medio
 fonte:
   - app/page.tsx
   - app/admin/page.tsx
+  - app/assistir/[partidaId]/page.tsx
   - app/api/**/route.ts
   - lib/data.ts
+  - lib/elos.ts
 camada: fullstack
-atualizado: 2026-11-03
-tags: [nextjs, app-router, api-routes, react]
+atualizado: 2026-12-04
+tags: [nextjs, app-router, api-routes, react, mongodb]
 ---
 
 > [!tldr] TL;DR
-> Sistema em Next.js 16 com App Router. Landing page é um Server Component que busca dados no servidor. Painel admin é um Client Component com estado local e fetch para as API Routes. Regras de negócio ficam em `lib/data.ts` e são consumidas pelas rotas da API.
+> Next.js 16 com App Router: landing e página de transmissão são Server Components; admin é Client Component. API Routes usam MongoDB/Mongoose e GridFS; regras de negócio ficam em `lib/data.ts` e elos em `lib/elos.ts`.
 
 # Campeonato Unia — Arquitetura
 
 ## Camadas
-```
-┌─────────────────────────────────────┐
-│         Landing Page (SSR)          │  app/page.tsx (Server Component)
-├─────────────────────────────────────┤
-│         Painel Admin (CSR)          │  app/admin/page.tsx (Client Component)
-├─────────────────────────────────────┤
-│           API Routes                │  app/api/**/route.ts
-├─────────────────────────────────────┤
-│    Regras + Persistência JSON       │  lib/data.ts + data/dados.json
-└─────────────────────────────────────┘
-```
+- **Pública:** `app/page.tsx` (SSR, `force-dynamic`) com hero em vídeo, times/elos, classificação, agenda, preview/resultado dos playoffs e histórico.
+- **Transmissão:** `app/assistir/[partidaId]/page.tsx` detecta YouTube/Twitch e monta vídeo + chat conforme a plataforma.
+- **Admin:** `app/admin/page.tsx` (CSR) autentica via `/api/admin/login`; formulários multipart criam/editam times, jogadores/elos, logos e partidas.
+- **Persistência:** API Routes + `lib/data.ts` + Mongoose/MongoDB Atlas; logos no GridFS. Fallback JSON local só quando não há `MONGODB_URI`.
 
-## Rotas da API
+## Rotas principais
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/torneio` | Configurações/status do torneio |
-| PUT | `/api/torneio` | Atualiza torneio |
-| GET/POST | `/api/times` | Lista / cria times (multipart para logo) |
-| PUT/DELETE | `/api/times/[id]` | Atualiza / remove time |
-| GET/POST | `/api/partidas` | Lista / cria partidas |
-| PUT/DELETE | `/api/partidas/[id]` | Atualiza / remove partida |
+| GET/POST | `/api/times` | Lista/cria times; `jogadores` aceita JSON `{nome, elo}[]` e formato legado por vírgulas |
+| PUT/DELETE | `/api/times/[id]` | Edita/remove time, jogadores, elos e logo |
+| GET/POST | `/api/partidas` | Lista/cria partidas |
+| PUT/DELETE | `/api/partidas/[id]` | Edita/remove partida e resultado |
+| POST | `/api/partidas/gerar-grupos` | Gera todos contra todos |
 | GET | `/api/classificacao` | Classificação calculada |
-| GET | `/api/chaveamento` | Chaveamento de playoffs |
-| POST | `/api/chaveamento/gerar` | Gera playoffs automaticamente |
+| GET | `/api/chaveamento` | Playoffs reais ou preview com posições do grupo |
+| POST | `/api/admin/login` | Valida senha da coleção `Admin` |
+| GET | `/api/imagem/[id]` | Serve logo do GridFS |
 
 ## Regras de negócio
-- **Pontuação:** vitória = 50 pts; derrota = 0 pts.
-- **Classificação:** ordenada por pontos, depois vitórias, depois derrotas.
-- **Playoffs dinâmicos:**
-  - 4 times: 2º vs 3º na semifinal; 1º vai direto à final.
-  - +4 times: 1º vs 3º e 2º vs 4º nas semifinais; final e disputa de 3º.
-
-## Frontend
-- **Público:** Server Component (`app/page.tsx`) com busca de dados em tempo de build/request.
-- **Admin:** Client Component (`app/admin/page.tsx`) com React hooks, login client-side (senha fixa `unia2026`) e formulários que chamam as API Routes.
-
-## Segurança
-- Login do admin é apenas client-side (sessionStorage + senha hardcoded). Não é seguro para produção pública sem autenticação real.
-- Upload de imagens limitado a tipos de imagem e salvo em `public/img/times/`.
+- **Grupos (MD2):** 2×0 = vitória (100/25 pts); 1×1 = empate (50/50 pts). Desempate por saldo de mapas, vitórias e derrotas.
+- **Playoffs (MD3):** 1º×3º e 2º×4º; perdedores disputam 3º. Preview usa placeholders até todas as partidas dos grupos terminarem.
+- **Elos:** cada jogador é `{ nome, elo }`; nicks antigos em string são normalizados como `indefinido`. Catálogo e arquivos em `lib/elos.ts`; ícones em `public/img/elos/`.
 
 ## Gotchas
-- A landing page usa `export const dynamic = 'force-dynamic'` para sempre buscar dados atualizados.
-- O arquivo `data/dados.json` é lido/escrito a cada request; não há cache.
-- A geração de playoffs remove partidas antigas de playoffs e cria novas.
+- Não alterar `jogadores` para array de subdocumentos sem migração: o schema usa `Mixed` para ler registros antigos sem quebrar.
+- `MONGODB_URI` fica em `.env.local` e nas variáveis da Vercel; não commitar.
+- Chat do YouTube exige partida ao vivo; Twitch usa chat de canal. Embeds dependem do domínio/`parent` correto.

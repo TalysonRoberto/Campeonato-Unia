@@ -3,11 +3,12 @@
 import { useState, useEffect, FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { ELOS, Jogador, getElo, normalizarJogadores } from '@/lib/elos';
 
 interface Time {
   id: string;
   nome: string;
-  jogadores: string[];
+  jogadores: Jogador[];
   logo: string;
   logoId?: string | null;
   cor: string;
@@ -54,6 +55,80 @@ interface Torneio {
   status: string;
 }
 
+function EditorJogadores({ jogadoresIniciais = [] }: { jogadoresIniciais?: Jogador[] }) {
+  const [jogadores, setJogadores] = useState<Jogador[]>(() => {
+    const normalizados = normalizarJogadores(jogadoresIniciais);
+    return normalizados.length > 0 ? normalizados : [{ nome: '', elo: 'indefinido' }];
+  });
+
+  function atualizarJogador(index: number, campo: keyof Jogador, valor: string) {
+    setJogadores(atuais => atuais.map((jogador, i) =>
+      i === index ? { ...jogador, [campo]: valor } : jogador
+    ));
+  }
+
+  function adicionarJogador() {
+    setJogadores(atuais => [...atuais, { nome: '', elo: 'indefinido' }]);
+  }
+
+  function removerJogador(index: number) {
+    setJogadores(atuais => atuais.length === 1 ? atuais : atuais.filter((_, i) => i !== index));
+  }
+
+  const jogadoresPreenchidos = jogadores.filter(jogador => jogador.nome.trim());
+
+  return (
+    <div className="space-y-3">
+      <input type="hidden" name="jogadores" value={JSON.stringify(jogadoresPreenchidos)} readOnly />
+      {jogadores.map((jogador, index) => {
+        const elo = getElo(jogador.elo);
+        return (
+          <div key={index} className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <input
+              type="text"
+              value={jogador.nome}
+              onChange={e => atualizarJogador(index, 'nome', e.target.value)}
+              required
+              className="admin-input flex-1 min-w-0"
+              placeholder={`Nome do jogador ${index + 1}`}
+              aria-label={`Nome do jogador ${index + 1}`}
+            />
+            <div className="flex items-center gap-2">
+              <Image src={`/img/elos/${elo.arquivo}`} alt={elo.nome} width={28} height={28} className="w-7 h-7 object-contain shrink-0" />
+              <select
+                value={elo.valor}
+                onChange={e => atualizarJogador(index, 'elo', e.target.value)}
+                className="admin-input flex-1 sm:flex-none sm:min-w-[150px]"
+                aria-label={`Elo de ${jogador.nome || `jogador ${index + 1}`}`}
+              >
+                {ELOS.map(opcao => (
+                  <option key={opcao.valor} value={opcao.valor}>{opcao.nome}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => removerJogador(index)}
+                disabled={jogadores.length === 1}
+                className="px-3 py-2 bg-valorant-red/10 text-valorant-red hover:bg-valorant-red/20 disabled:opacity-30 disabled:cursor-not-allowed font-bold"
+                aria-label={`Remover jogador ${index + 1}`}
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        onClick={adicionarJogador}
+        className="px-4 py-2 border border-white/20 text-white hover:border-valorant-red hover:text-valorant-red font-rajdhani font-bold text-sm tracking-wider transition-colors"
+      >
+        + ADICIONAR JOGADOR
+      </button>
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const [logado, setLogado] = useState(false);
   const [senha, setSenha] = useState('');
@@ -66,6 +141,7 @@ export default function AdminPage() {
   const [partidaEditando, setPartidaEditando] = useState<Partida | null>(null);
   const [partidaEditandoInfo, setPartidaEditandoInfo] = useState<Partida | null>(null);
   const [timeEditando, setTimeEditando] = useState<Time | null>(null);
+  const [novoTimeFormKey, setNovoTimeFormKey] = useState(0);
   const [montado, setMontado] = useState(false);
 
   useEffect(() => {
@@ -135,6 +211,7 @@ export default function AdminPage() {
       const res = await fetch('/api/times', { method: 'POST', body: formData });
       if (res.ok) {
         form.reset();
+        setNovoTimeFormKey(atual => atual + 1);
         await carregarDados();
         alert('Time salvo com sucesso!');
       } else {
@@ -497,13 +574,13 @@ export default function AdminPage() {
               <div className="bg-white/5 border border-white/10 p-6">
                 <h3 className="font-rajdhani font-bold text-xl mb-6">CADASTRAR NOVO TIME</h3>
                 <form onSubmit={salvarTime} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
+                  <div className="md:col-span-2">
                     <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">NOME DO TIME</label>
                     <input type="text" name="nome" required className="admin-input" placeholder="Ex: Sentinels" />
                   </div>
-                  <div>
-                    <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">JOGADORES (separados por vírgula)</label>
-                    <input type="text" name="jogadores" required className="admin-input" placeholder="Ex: Sacy, pANcada, aspas" />
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">JOGADORES E ELOS</label>
+                    <EditorJogadores key={novoTimeFormKey} />
                   </div>
                   <div className="md:col-span-2">
                     <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">COR DO TIME</label>
@@ -542,7 +619,7 @@ export default function AdminPage() {
                           <Image src={time.logo} alt={time.nome} width={48} height={48} className="w-12 h-12 object-contain" />
                           <div>
                             <h4 className="font-rajdhani font-bold text-lg">{time.nome}</h4>
-                            <p className="text-gray-400 text-sm">{time.jogadores.join(', ')}</p>
+                            <p className="text-gray-400 text-sm">{time.jogadores.map(jogador => jogador.nome).join(', ')}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -729,7 +806,7 @@ export default function AdminPage() {
       {/* Modal Editar Time */}
       {timeEditando && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg p-6 border border-white/10 bg-valorant-darker max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-2xl p-6 border border-white/10 bg-valorant-darker max-h-[90vh] overflow-y-auto">
             <h3 className="font-rajdhani font-bold text-2xl mb-6">EDITAR TIME</h3>
             <form onSubmit={salvarEdicaoTime} className="space-y-4">
               <div>
@@ -737,8 +814,8 @@ export default function AdminPage() {
                 <input type="text" name="nome" defaultValue={timeEditando.nome} required className="admin-input" />
               </div>
               <div>
-                <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">JOGADORES (separados por vírgula)</label>
-                <input type="text" name="jogadores" defaultValue={timeEditando.jogadores.join(', ')} required className="admin-input" />
+                <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">JOGADORES E ELOS</label>
+                <EditorJogadores key={timeEditando.id} jogadoresIniciais={timeEditando.jogadores} />
               </div>
               <div>
                 <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">COR DO TIME</label>

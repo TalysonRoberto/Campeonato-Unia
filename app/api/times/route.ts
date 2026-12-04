@@ -3,12 +3,13 @@ import path from 'path';
 import { connectToDatabase } from '@/lib/mongodb';
 import TimeModel from '@/models/Time';
 import { uploadImageToGridFS } from '@/lib/gridfs';
+import { normalizarJogadores, parseJogadores } from '@/lib/elos';
 
 function docToTime(doc: any) {
   return {
     id: doc._id.toString(),
     nome: doc.nome,
-    jogadores: doc.jogadores || [],
+    jogadores: normalizarJogadores(doc.jogadores),
     logo: doc.logo || '/img/logo.png',
     logoId: doc.logoId || null,
     cor: doc.cor || '#14b8a6',
@@ -40,11 +41,11 @@ export async function POST(request: NextRequest) {
     const cor = formData.get('cor') as string;
     const logoFile = formData.get('logo') as File | null;
 
-    if (!nome || !jogadoresRaw) {
-      return NextResponse.json({ erro: 'Nome e jogadores são obrigatórios' }, { status: 400 });
-    }
+    const jogadores = jogadoresRaw ? parseJogadores(jogadoresRaw) : [];
 
-    const jogadores = jogadoresRaw.split(',').map(j => j.trim()).filter(j => j);
+    if (!nome || jogadores.length === 0) {
+      return NextResponse.json({ erro: 'Nome e pelo menos um jogador são obrigatórios' }, { status: 400 });
+    }
 
     let logoPath = '/img/logo.png';
     let logoId = null;

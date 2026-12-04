@@ -5,12 +5,13 @@ import TimeModel from '@/models/Time';
 import PartidaModel from '@/models/Partida';
 import { uploadImageToGridFS, deleteImageFromGridFS } from '@/lib/gridfs';
 import { atualizarEstatisticasTimes } from '@/lib/data';
+import { normalizarJogadores, parseJogadores } from '@/lib/elos';
 
 function docToTime(doc: any) {
   return {
     id: doc._id.toString(),
     nome: doc.nome,
-    jogadores: doc.jogadores || [],
+    jogadores: normalizarJogadores(doc.jogadores),
     logo: doc.logo || '/img/logo.png',
     logoId: doc.logoId || null,
     cor: doc.cor || '#14b8a6',
@@ -41,8 +42,12 @@ export async function PUT(
     }
 
     if (nome) time.nome = nome;
-    if (jogadoresRaw) {
-      time.jogadores = jogadoresRaw.split(',').map(j => j.trim()).filter(j => j);
+    if (jogadoresRaw !== null) {
+      const jogadores = parseJogadores(jogadoresRaw);
+      if (jogadores.length === 0) {
+        return NextResponse.json({ erro: 'Informe pelo menos um jogador' }, { status: 400 });
+      }
+      time.jogadores = jogadores;
     }
     if (cor) time.cor = cor;
 

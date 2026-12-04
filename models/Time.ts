@@ -1,8 +1,9 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import type { Jogador } from '@/lib/elos';
 
 export interface ITime extends Document {
   nome: string;
-  jogadores: string[];
+  jogadores: Array<string | Jogador>;
   logo: string;
   logoId?: string;
   cor: string;
@@ -16,7 +17,8 @@ export interface ITime extends Document {
 
 const TimeSchema = new Schema<ITime>({
   nome: { type: String, required: true },
-  jogadores: { type: [String], default: [] },
+  // Mixed mantém compatibilidade com os nicks antigos (string) e os novos objetos { nome, elo }.
+  jogadores: { type: [Schema.Types.Mixed], default: [] },
   logo: { type: String, default: '/img/logo.png' },
   logoId: { type: String, default: null },
   cor: { type: String, default: '#14b8a6' },
