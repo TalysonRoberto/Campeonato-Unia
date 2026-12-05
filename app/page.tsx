@@ -59,31 +59,27 @@ export default async function HomePage() {
       </nav>
 
       {/* Hero */}
-      <section className="relative z-10 min-h-[calc(100vh-80px)] flex items-center pt-24 pb-16 lg:pt-32 lg:pb-24">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
-            <div className="lg:w-1/2 text-center lg:text-left">
-              <div className="inline-block px-4 py-1.5 mb-6 border border-valorant-red/60 bg-valorant-red/10">
-                <span className="text-valorant-red font-rajdhani font-bold text-xs tracking-[0.2em]">TORNEIO DE VALORANT</span>
-              </div>
-              <h1 className="font-rajdhani font-bold text-6xl md:text-7xl lg:text-[6rem] leading-[0.9] mb-6 tracking-tight">
-                CAMPEONATO<br />
-                <span className="text-valorant-red">UNIA</span>
-              </h1>
-              <p className="text-gray-400 text-base md:text-lg mb-10 max-w-lg mx-auto lg:mx-0 leading-relaxed">
-                Acompanhe partidas épicas, estatísticas detalhadas, transmissões ao vivo e o chaveamento dos playoffs do nosso campeonato interno.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                <a href="#classificacao" className="px-8 py-3.5 bg-valorant-red hover:bg-valorant-red-light text-white font-rajdhani font-bold text-sm tracking-wider transition-all duration-300 hover:shadow-[0_0_30px_rgba(255,70,85,0.5)] text-center">
-                  VER CLASSIFICAÇÃO
-                </a>
-                <a href="#agenda" className="px-8 py-3.5 border border-white/30 hover:border-valorant-red hover:text-valorant-red text-white font-rajdhani font-bold text-sm tracking-wider transition-all duration-300 text-center">
-                  AGENDA DE JOGOS
-                </a>
-              </div>
+      <section className="relative z-10 min-h-[calc(100svh-80px)] overflow-hidden pt-24 pb-64 sm:pb-72 lg:flex lg:items-center lg:pt-32 lg:pb-24">
+        <HeroVideo />
+        <div className="container relative z-10 mx-auto px-4">
+          <div className="max-w-xl text-center lg:text-left">
+            <div className="inline-block px-4 py-1.5 mb-6 border border-valorant-red/60 bg-valorant-red/10">
+              <span className="text-valorant-red font-rajdhani font-bold text-xs tracking-[0.2em]">TORNEIO DE VALORANT</span>
             </div>
-            <div className="lg:w-1/2 flex items-center justify-center">
-              <HeroVideo />
+            <h1 className="font-rajdhani font-bold text-6xl md:text-7xl lg:text-[6rem] leading-[0.9] mb-6 tracking-tight">
+              CAMPEONATO<br />
+              <span className="text-valorant-red">UNIA</span>
+            </h1>
+            <p className="text-gray-400 text-base md:text-lg mb-10 max-w-lg mx-auto lg:mx-0 leading-relaxed">
+              Acompanhe partidas épicas, estatísticas detalhadas, transmissões ao vivo e o chaveamento dos playoffs do nosso campeonato interno.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+              <a href="#classificacao" className="px-8 py-3.5 bg-valorant-red hover:bg-valorant-red-light text-white font-rajdhani font-bold text-sm tracking-wider transition-all duration-300 hover:shadow-[0_0_30px_rgba(255,70,85,0.5)] text-center">
+                VER CLASSIFICAÇÃO
+              </a>
+              <a href="#agenda" className="px-8 py-3.5 border border-white/30 hover:border-valorant-red hover:text-valorant-red text-white font-rajdhani font-bold text-sm tracking-wider transition-all duration-300 text-center">
+                AGENDA DE JOGOS
+              </a>
             </div>
           </div>
         </div>

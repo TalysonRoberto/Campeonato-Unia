@@ -57,7 +57,7 @@ export default function HeroVideo() {
 
   return (
     <div
-      className="relative w-full max-w-md lg:max-w-2xl xl:max-w-3xl aspect-video rounded-lg overflow-hidden border border-white/10 shadow-[0_0_60px_rgba(255,70,85,0.15)] bg-black group"
+      className="absolute inset-x-0 bottom-0 z-0 h-64 overflow-hidden bg-black group sm:h-72 lg:inset-y-0 lg:left-auto lg:right-0 lg:h-full lg:w-[65%]"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -69,8 +69,12 @@ export default function HeroVideo() {
         loop
         playsInline
         controls={isHovered}
-        className="w-full h-full object-cover"
+        className="w-full h-full object-cover object-center"
       />
+
+      {/* Fade ascendente no mobile e lateral no desktop */}
+      <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-valorant-dark via-valorant-dark/25 to-transparent lg:hidden" />
+      <div className="pointer-events-none absolute inset-0 z-10 hidden bg-gradient-to-r from-valorant-dark via-valorant-dark/25 to-transparent lg:block" />
 
       {/* Botão de som quando muted */}
       {muted && (
