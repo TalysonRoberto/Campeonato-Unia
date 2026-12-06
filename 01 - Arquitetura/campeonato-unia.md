@@ -11,7 +11,7 @@ fonte:
   - lib/data.ts
   - lib/elos.ts
 camada: fullstack
-atualizado: 2026-12-04
+atualizado: 2026-12-06
 tags: [nextjs, app-router, api-routes, react, mongodb]
 ---
 
@@ -43,6 +43,7 @@ tags: [nextjs, app-router, api-routes, react, mongodb]
 - **Grupos (MD2):** 2×0 = vitória (100/25 pts); 1×1 = empate (50/50 pts). Desempate por saldo de mapas, vitórias e derrotas.
 - **Playoffs (MD3):** 1º×3º e 2º×4º; perdedores disputam 3º. Preview usa placeholders até todas as partidas dos grupos terminarem.
 - **Elos:** cada jogador é `{ nome, elo }`; nicks antigos em string são normalizados como `indefinido`. Catálogo e arquivos em `lib/elos.ts`; ícones em `public/img/elos/`.
+- **Detalhes do elo (por time):** campo `mostrarDetalhesElo` (padrão `true`; ausente = true). Checkbox no admin (criar/editar). Ligado: ícone + "Ouro 3"; desligado: só "Ouro" (`nomeEloSemNivel`). No PUT só é alterado se vier `mostrarDetalhesEloEnviado` (checkbox desmarcado não vai no FormData).
 
 ## Gotchas
 - Não alterar `jogadores` para array de subdocumentos sem migração: o schema usa `Mixed` para ler registros antigos sem quebrar.

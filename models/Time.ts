@@ -7,6 +7,7 @@ export interface ITime extends Document {
   logo: string;
   logoId?: string;
   cor: string;
+  mostrarDetalhesElo: boolean;
   vitorias: number;
   empates: number;
   derrotas: number;
@@ -22,6 +23,7 @@ const TimeSchema = new Schema<ITime>({
   logo: { type: String, default: '/img/logo.png' },
   logoId: { type: String, default: null },
   cor: { type: String, default: '#14b8a6' },
+  mostrarDetalhesElo: { type: Boolean, default: true },
   vitorias: { type: Number, default: 0 },
   empates: { type: Number, default: 0 },
   derrotas: { type: Number, default: 0 },

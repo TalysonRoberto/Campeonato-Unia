@@ -15,6 +15,7 @@ function docToTime(doc: any) {
     logo: doc.logo || '/img/logo.png',
     logoId: doc.logoId || null,
     cor: doc.cor || '#14b8a6',
+    mostrarDetalhesElo: doc.mostrarDetalhesElo !== false,
     vitorias: doc.vitorias || 0,
     derrotas: doc.derrotas || 0,
     pontos: doc.pontos || 0,
@@ -50,6 +51,9 @@ export async function PUT(
       time.jogadores = jogadores;
     }
     if (cor) time.cor = cor;
+    if (formData.has('mostrarDetalhesEloEnviado')) {
+      time.mostrarDetalhesElo = formData.get('mostrarDetalhesElo') === 'true';
+    }
 
     if (logoFile && logoFile.size > 0) {
       // Remove logo antiga do GridFS se existir

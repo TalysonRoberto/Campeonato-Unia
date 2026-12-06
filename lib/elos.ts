@@ -36,6 +36,10 @@ export function getElo(valor?: string | null) {
   return ELOS.find(elo => elo.valor === valor) || ELOS[0];
 }
 
+export function nomeEloSemNivel(valor?: string | null) {
+  return getElo(valor).nome.replace(/s+d+$/, '');
+}
+
 export function normalizarJogadores(jogadores: unknown): Jogador[] {
   if (!Array.isArray(jogadores)) return [];
 

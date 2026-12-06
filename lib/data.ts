@@ -57,6 +57,7 @@ export interface Time {
   logo: string;
   logoId?: string | null;
   cor: string;
+  mostrarDetalhesElo?: boolean;
   vitorias: number;
   empates: number;
   derrotas: number;
@@ -122,6 +123,7 @@ function docToTime(doc: any): Time {
     logo: doc.logo || '/img/logo.png',
     logoId: doc.logoId || null,
     cor: doc.cor || CORES_TIME[0].valor,
+    mostrarDetalhesElo: doc.mostrarDetalhesElo !== false,
     vitorias: doc.vitorias || 0,
     empates: doc.empates || 0,
     derrotas: doc.derrotas || 0,

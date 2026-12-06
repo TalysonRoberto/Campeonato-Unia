@@ -12,6 +12,7 @@ interface Time {
   logo: string;
   logoId?: string | null;
   cor: string;
+  mostrarDetalhesElo?: boolean;
   vitorias: number;
   empates: number;
   derrotas: number;
@@ -583,6 +584,13 @@ export default function AdminPage() {
                     <EditorJogadores key={novoTimeFormKey} />
                   </div>
                   <div className="md:col-span-2">
+                    <label className="flex items-center gap-3 cursor-pointer select-none">
+                      <input type="checkbox" name="mostrarDetalhesElo" value="true" defaultChecked className="w-5 h-5 accent-valorant-red" />
+                      <span className="text-sm font-rajdhani font-bold tracking-wider text-gray-300">MOSTRAR DETALHES DO ELO</span>
+                    </label>
+                    <p className="text-gray-500 text-xs mt-1">Ativado: nome, nível e ícone do elo (ex.: Ouro 3 + ícone). Desativado: só o nome do elo (ex.: Ouro).</p>
+                  </div>
+                  <div className="md:col-span-2">
                     <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">COR DO TIME</label>
                     <div className="grid grid-cols-6 sm:grid-cols-12 gap-3">
                       {CORES_TIME.map(cor => {
@@ -816,6 +824,14 @@ export default function AdminPage() {
               <div>
                 <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">JOGADORES E ELOS</label>
                 <EditorJogadores key={timeEditando.id} jogadoresIniciais={timeEditando.jogadores} />
+              </div>
+              <div>
+                <input type="hidden" name="mostrarDetalhesEloEnviado" value="1" />
+                <label className="flex items-center gap-3 cursor-pointer select-none">
+                  <input type="checkbox" name="mostrarDetalhesElo" value="true" defaultChecked={timeEditando.mostrarDetalhesElo !== false} className="w-5 h-5 accent-valorant-red" />
+                  <span className="text-sm font-rajdhani font-bold tracking-wider text-gray-300">MOSTRAR DETALHES DO ELO</span>
+                </label>
+                <p className="text-gray-500 text-xs mt-1">Desativado: mostra só o nome do elo, sem nível e sem ícone.</p>
               </div>
               <div>
                 <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">COR DO TIME</label>
