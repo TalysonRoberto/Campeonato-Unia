@@ -46,6 +46,7 @@ tags: [nextjs, app-router, api-routes, react, mongodb]
 - **Detalhes do elo (por time):** campo `mostrarDetalhesElo` (padrão `true`; ausente = true). Checkbox no admin (criar/editar). Ligado: ícone + "Ouro 3"; desligado: só "Ouro" (`nomeEloSemNivel`). No PUT só é alterado se vier `mostrarDetalhesEloEnviado` (checkbox desmarcado não vai no FormData).
 
 ## Gotchas
+- Campo novo no schema do `Time`: o hot reload mantém o modelo Mongoose antigo e o campo é descartado ao salvar. `models/Time.ts` recompila o modelo se `mostrarDetalhesElo` faltar — repita o padrão para campos futuros.
 - Não alterar `jogadores` para array de subdocumentos sem migração: o schema usa `Mixed` para ler registros antigos sem quebrar.
 - `MONGODB_URI` fica em `.env.local` e nas variáveis da Vercel; não commitar.
 - Chat do YouTube exige partida ao vivo; Twitch usa chat de canal. Embeds dependem do domínio/`parent` correto.

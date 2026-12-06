@@ -32,4 +32,9 @@ const TimeSchema = new Schema<ITime>({
   mapasPerdidos: { type: Number, default: 0 }
 });
 
+// Em dev o hot reload mantém o modelo compilado com o schema antigo, que descarta campos novos ao salvar.
+if (mongoose.models.Time && !mongoose.models.Time.schema.path('mostrarDetalhesElo')) {
+  mongoose.deleteModel('Time');
+}
+
 export default mongoose.models.Time || mongoose.model<ITime>('Time', TimeSchema);

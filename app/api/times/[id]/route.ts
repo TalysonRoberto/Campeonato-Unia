@@ -52,7 +52,7 @@ export async function PUT(
     }
     if (cor) time.cor = cor;
     if (formData.has('mostrarDetalhesEloEnviado')) {
-      time.mostrarDetalhesElo = formData.get('mostrarDetalhesElo') === 'true';
+      time.set('mostrarDetalhesElo', formData.get('mostrarDetalhesElo') === 'true', { strict: false });
     }
 
     if (logoFile && logoFile.size > 0) {
