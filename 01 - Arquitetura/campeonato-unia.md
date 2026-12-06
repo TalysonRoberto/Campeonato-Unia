@@ -21,7 +21,7 @@ tags: [nextjs, app-router, api-routes, react, mongodb]
 # Campeonato Unia — Arquitetura
 
 ## Camadas
-- **Pública:** `app/page.tsx` (SSR, `force-dynamic`) com `HeroVideo` absoluto integrado por gradientes (direita no desktop, inferior no mobile), times/elos, classificação, agenda, playoffs e histórico.
+- **Pública:** `app/page.tsx` (SSR, `force-dynamic`) com `HeroVideo` absoluto integrado por máscara CSS de transparência (direita no desktop, inferior no mobile), times/elos, classificação, agenda, playoffs e histórico.
 - **Transmissão:** `app/assistir/[partidaId]/page.tsx` detecta YouTube/Twitch e monta vídeo + chat conforme a plataforma.
 - **Admin:** `app/admin/page.tsx` (CSR) autentica via `/api/admin/login`; formulários multipart criam/editam times, jogadores/elos, logos e partidas.
 - **Persistência:** API Routes + `lib/data.ts` + Mongoose/MongoDB Atlas; logos no GridFS. Fallback JSON local só quando não há `MONGODB_URI`.

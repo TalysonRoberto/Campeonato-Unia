@@ -61,6 +61,19 @@
   .font-inter {
     font-family: var(--font-inter), sans-serif;
   }
+
+  /* Máscara real no vídeo: evita a emenda causada por um overlay de cor sólida. */
+  .hero-video-mask {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 100%);
+  }
+
+  @media (min-width: 1024px) {
+    .hero-video-mask {
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 42%, #000 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 42%, #000 100%);
+    }
+  }
 }
 
 /* Scrollbar */

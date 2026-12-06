@@ -271,7 +271,7 @@ export default async function HomePage() {
                         </div>
                         <div className="flex flex-col items-center px-4">
                           {placar}
-                          <span className="text-gray-500 text-sm font-rajdhani mt-1">MD3</span>
+                          <span className="text-gray-500 text-sm font-rajdhani mt-1">MD2</span>
                         </div>
                         <div className="flex flex-col items-center flex-1">
                           <Image src={timeB.logo} alt={timeB.nome} width={64} height={64} className="w-16 h-16 object-contain mb-2" />
