@@ -1,48 +1,12 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 
 export default function HeroVideo() {
   const [isHovered, setIsHovered] = useState(false);
   const [muted, setMuted] = useState(true);
   const [needsInteraction, setNeedsInteraction] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    // Tenta tocar com som automaticamente (funciona em alguns contextos, ex: PWA ou sites confiáveis)
-    video.muted = false;
-    const playPromise = video.play();
-
-    if (playPromise !== undefined) {
-      playPromise.catch(() => {
-        // Autoplay com som foi bloqueado: volta a muted e aguarda interação
-        video.muted = true;
-        setMuted(true);
-      });
-    }
-
-    const unmuteOnInteraction = () => {
-      if (video && video.muted) {
-        video.muted = false;
-        video.volume = 0.3;
-        setMuted(false);
-        setNeedsInteraction(false);
-      }
-    };
-
-    window.addEventListener('click', unmuteOnInteraction, { once: true });
-    window.addEventListener('keydown', unmuteOnInteraction, { once: true });
-    window.addEventListener('touchstart', unmuteOnInteraction, { once: true });
-
-    return () => {
-      window.removeEventListener('click', unmuteOnInteraction);
-      window.removeEventListener('keydown', unmuteOnInteraction);
-      window.removeEventListener('touchstart', unmuteOnInteraction);
-    };
-  }, []);
 
   const toggleMute = () => {
     const video = videoRef.current;

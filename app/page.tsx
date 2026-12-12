@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { carregarDados, getClassificacao, getChaveamento, faseDeGruposFinalizada } from '@/lib/data';
 import PlayoffBracket from './components/PlayoffBracket';
 import HeroVideo from './components/HeroVideo';
+import AtualizacaoAutomatica from './components/AtualizacaoAutomatica';
 import { getElo, nomeEloSemNivel } from '@/lib/elos';
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,8 @@ export default async function HomePage() {
 
   return (
     <main className="relative min-h-screen overflow-x-hidden">
+      <AtualizacaoAutomatica />
+
       {/* Background effects */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-valorant-red/10 rounded-full blur-[120px]" />

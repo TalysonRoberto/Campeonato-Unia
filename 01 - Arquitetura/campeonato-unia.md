@@ -50,3 +50,5 @@ tags: [nextjs, app-router, api-routes, react, mongodb]
 - Não alterar `jogadores` para array de subdocumentos sem migração: o schema usa `Mixed` para ler registros antigos sem quebrar.
 - `MONGODB_URI` fica em `.env.local` e nas variáveis da Vercel; não commitar.
 - Chat do YouTube exige partida ao vivo; Twitch usa chat de canal. Embeds dependem do domínio/`parent` correto.
+- `HeroVideo` sempre inicia mudo; não há desmute por clique global. Somente o botão de som ativa/desativa o áudio e define volume inicial de 30%.
+- `AtualizacaoAutomatica` faz polling da landing a cada 10 s com `router.refresh()` apenas em aba visível. Atualiza o SSR sem recarregar a página nem perder scroll/estado client-side.
