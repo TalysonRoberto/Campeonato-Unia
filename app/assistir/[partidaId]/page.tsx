@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
 import { carregarDados } from '@/lib/data';
+import AtualizacaoAutomatica from '@/app/components/AtualizacaoAutomatica';
 
 export const dynamic = 'force-dynamic';
 
@@ -136,6 +137,7 @@ export default async function AssistirPage({ params }: PageProps) {
 
   return (
     <main className="relative h-screen flex flex-col bg-valorant-dark text-white overflow-hidden">
+      <AtualizacaoAutomatica />
       {/* Background */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-valorant-red/10 rounded-full blur-[120px]" />
