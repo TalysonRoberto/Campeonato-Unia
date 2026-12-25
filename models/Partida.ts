@@ -12,6 +12,8 @@ export interface IPartida extends Document {
   placarB: number;
   roundsA: number | null;
   roundsB: number | null;
+  woA: number;
+  woB: number;
   mapas: string[];
   estatisticas: any;
   vencedor: string | null;
@@ -30,13 +32,16 @@ const PartidaSchema = new Schema<IPartida>({
   // Total de rounds ganhos no jogo (soma dos mapas). null = ainda não informado.
   roundsA: { type: Number, default: null },
   roundsB: { type: Number, default: null },
+  // Quantos mapas cada time PERDEU por WO (esses mapas não dão ponto ao perdedor).
+  woA: { type: Number, default: 0 },
+  woB: { type: Number, default: 0 },
   mapas: { type: [String], default: [] },
   estatisticas: { type: Schema.Types.Mixed, default: null },
   vencedor: { type: String, default: null }
 });
 
 // Em dev o hot reload mantém o modelo compilado com o schema antigo, que descarta campos novos ao salvar.
-if (mongoose.models.Partida && !mongoose.models.Partida.schema.path('roundsA')) {
+if (mongoose.models.Partida && !mongoose.models.Partida.schema.path('woA')) {
   mongoose.deleteModel('Partida');
 }
 

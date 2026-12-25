@@ -4,6 +4,7 @@ import { carregarDados, getClassificacao, getChaveamento, faseDeGruposFinalizada
 import PlayoffBracket from './components/PlayoffBracket';
 import HeroVideo from './components/HeroVideo';
 import AtualizacaoAutomatica from './components/AtualizacaoAutomatica';
+import { formatarSaldo } from '@/lib/classificacao';
 import { getElo, nomeEloSemNivel } from '@/lib/elos';
 
 export const dynamic = 'force-dynamic';
@@ -173,21 +174,24 @@ export default async function HomePage() {
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className="text-left bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">POS</th>
-                  <th className="text-left bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">TIME</th>
-                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">PTS</th>
-                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">MAPAS</th>
-                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">ROUNDS</th>
-                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">V</th>
-                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">E</th>
-                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">D</th>
-                  {gruposFinalizados && <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">STATUS</th>}
+                  <th className="text-left bg-valorant-red/10 px-4 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">POS</th>
+                  <th className="text-left bg-valorant-red/10 px-4 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">TIME</th>
+                  <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">PTS</th>
+                  <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">MAPAS</th>
+                  <th title="Rounds ganhos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">ROUNDS</th>
+                  <th title="Rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">R. PERD.</th>
+                  <th title="Diferença: rounds ganhos menos rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">MR</th>
+                  <th title="Mapas perdidos por WO" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">WO</th>
+                  <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">V</th>
+                  <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">E</th>
+                  <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">D</th>
+                  {gruposFinalizados && <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">STATUS</th>}
                 </tr>
               </thead>
               <tbody>
                 {classificacao.length === 0 ? (
                   <tr>
-                    <td colSpan={gruposFinalizados ? 9 : 8} className="text-center py-12 text-gray-500">
+                    <td colSpan={gruposFinalizados ? 12 : 11} className="text-center py-12 text-gray-500">
                       <p className="text-xl font-rajdhani">Nenhum time inscrito ainda</p>
                     </td>
                   </tr>
@@ -210,22 +214,25 @@ export default async function HomePage() {
 
                     return (
                       <tr key={time.id} className="hover:bg-valorant-red/5 transition-colors border-b border-white/5">
-                        <td className={`px-6 py-5 font-rajdhani font-bold text-xl ${posClass}`}>#{time.posicao}</td>
-                        <td className="px-6 py-5">
+                        <td className={`px-4 py-5 font-rajdhani font-bold text-xl ${posClass}`}>#{time.posicao}</td>
+                        <td className="px-4 py-5">
                           <div className="flex items-center gap-3">
-                            <div className="w-1.5 h-10 rounded-sm" style={{ backgroundColor: time.cor }} />
-                            <Image src={time.logo} alt={time.nome} width={40} height={40} className="w-10 h-10 object-contain" />
-                            <span className="font-semibold">{time.nome}</span>
+                            <div className="w-1.5 h-10 shrink-0 rounded-sm" style={{ backgroundColor: time.cor }} />
+                            <Image src={time.logo} alt={time.nome} width={40} height={40} className="w-10 h-10 shrink-0 object-contain" />
+                            <span className="font-semibold min-w-[90px] sm:whitespace-nowrap">{time.nome}</span>
                           </div>
                         </td>
-                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-xl text-valorant-red">{time.pontos}</td>
-                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.mapasGanhos}</td>
-                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.roundsGanhos}</td>
-                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.vitorias}</td>
-                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.empates}</td>
-                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.derrotas}</td>
+                        <td className="text-center px-4 py-5 font-rajdhani font-bold text-xl text-valorant-red">{time.pontos}</td>
+                        <td className="text-center px-4 py-5 font-rajdhani font-bold text-lg">{time.mapasGanhos}</td>
+                        <td className="text-center px-4 py-5 font-rajdhani font-bold text-lg">{time.roundsGanhos}</td>
+                        <td className="text-center px-4 py-5 font-rajdhani font-bold text-lg">{time.roundsPerdidos}</td>
+                        <td className="text-center px-4 py-5 font-rajdhani font-bold text-lg">{formatarSaldo(time.roundsGanhos - time.roundsPerdidos)}</td>
+                        <td className="text-center px-4 py-5 font-rajdhani font-bold text-lg">{time.mapasPerdidosWo}</td>
+                        <td className="text-center px-4 py-5 font-rajdhani font-bold text-lg">{time.vitorias}</td>
+                        <td className="text-center px-4 py-5 font-rajdhani font-bold text-lg">{time.empates}</td>
+                        <td className="text-center px-4 py-5 font-rajdhani font-bold text-lg">{time.derrotas}</td>
                         {gruposFinalizados && (
-                          <td className="text-center px-6 py-5">
+                          <td className="text-center px-4 py-5">
                             <span className={`${statusClass} font-rajdhani font-bold text-sm tracking-wider`}>{status}</span>
                           </td>
                         )}

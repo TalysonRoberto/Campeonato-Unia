@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import PartidaModel from '@/models/Partida';
-import { normalizarRounds } from '@/lib/classificacao';
+import { normalizarRounds, validarResultadoGrupos } from '@/lib/classificacao';
 import { carregarDados, atualizarEstatisticasTimes, gerarPlayoffsSeNecessario, gerarFinalEDisputaTerceiro } from '@/lib/data';
 
 function docToPartida(doc: any) {
@@ -18,6 +18,8 @@ function docToPartida(doc: any) {
     placarB: doc.placarB || 0,
     roundsA: doc.roundsA ?? null,
     roundsB: doc.roundsB ?? null,
+    woA: doc.woA || 0,
+    woB: doc.woB || 0,
     mapas: doc.mapas || [],
     estatisticas: doc.estatisticas || null,
     vencedor: doc.vencedor || null
@@ -47,6 +49,18 @@ export async function PUT(
 
     if (body.roundsA !== undefined) partida.roundsA = normalizarRounds(body.roundsA);
     if (body.roundsB !== undefined) partida.roundsB = normalizarRounds(body.roundsB);
+    if (body.woA !== undefined) partida.woA = normalizarRounds(body.woA) ?? 0;
+    if (body.woB !== undefined) partida.woB = normalizarRounds(body.woB) ?? 0;
+
+    if (partida.fase === 'grupos' && partida.status === 'finalizada') {
+      const erroResultado = validarResultadoGrupos({
+        placarA: Number(partida.placarA) || 0,
+        placarB: Number(partida.placarB) || 0,
+        woA: partida.woA || 0,
+        woB: partida.woB || 0
+      });
+      if (erroResultado) return NextResponse.json({ erro: erroResultado }, { status: 400 });
+    }
 
     // Calcula vencedor automaticamente
     if (partida.status === 'finalizada') {

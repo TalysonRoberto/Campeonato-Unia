@@ -65,8 +65,10 @@ export interface Time {
   pontos: number;
   mapasGanhos: number;
   mapasPerdidos: number;
-  /** Calculado a partir das partidas; não é gravado no time. */
+  /** Os três abaixo são calculados a partir das partidas; não são gravados no time. */
   roundsGanhos: number;
+  roundsPerdidos: number;
+  mapasPerdidosWo: number;
 }
 
 export interface Partida {
@@ -82,6 +84,8 @@ export interface Partida {
   placarB: number;
   roundsA?: number | null;
   roundsB?: number | null;
+  woA?: number;
+  woB?: number;
   mapas: string[];
   estatisticas: any;
   vencedor: string | null;
@@ -135,7 +139,9 @@ function docToTime(doc: any): Time {
     pontos: doc.pontos || 0,
     mapasGanhos: doc.mapasGanhos || 0,
     mapasPerdidos: doc.mapasPerdidos || 0,
-    roundsGanhos: 0
+    roundsGanhos: 0,
+    roundsPerdidos: 0,
+    mapasPerdidosWo: 0
   };
 }
 
@@ -153,6 +159,8 @@ function docToPartida(doc: any): Partida {
     placarB: doc.placarB || 0,
     roundsA: doc.roundsA ?? null,
     roundsB: doc.roundsB ?? null,
+    woA: doc.woA || 0,
+    woB: doc.woB || 0,
     mapas: doc.mapas || [],
     estatisticas: doc.estatisticas || null,
     vencedor: doc.vencedor || null
@@ -415,7 +423,9 @@ function slotClassificado(posicao: number): Time {
     pontos: 0,
     mapasGanhos: 0,
     mapasPerdidos: 0,
-    roundsGanhos: 0
+    roundsGanhos: 0,
+    roundsPerdidos: 0,
+    mapasPerdidosWo: 0
   };
 }
 

@@ -4,6 +4,7 @@ import { useState, useEffect, FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ELOS, Jogador, getElo, normalizarJogadores } from '@/lib/elos';
+import { formatarSaldo } from '@/lib/classificacao';
 
 interface Time {
   id: string;
@@ -24,6 +25,8 @@ interface Time {
 interface TimeClassificado extends Time {
   posicao: number;
   roundsGanhos: number;
+  roundsPerdidos: number;
+  mapasPerdidosWo: number;
 }
 
 const CORES_TIME = [
@@ -54,6 +57,8 @@ interface Partida {
   placarB: number;
   roundsA: number | null;
   roundsB: number | null;
+  woA: number;
+  woB: number;
   vencedor: string | null;
 }
 
@@ -333,6 +338,8 @@ export default function AdminPage() {
       placarB,
       roundsA: dados.roundsA,
       roundsB: dados.roundsB,
+      woA: dados.woA,
+      woB: dados.woB,
       transmissao: dados.transmissao || ''
     };
 
@@ -347,7 +354,8 @@ export default function AdminPage() {
         await carregarDados();
         alert('Resultado salvo com sucesso!');
       } else {
-        alert('Erro ao salvar resultado');
+        const erro = await res.json().catch(() => null);
+        alert(erro?.erro || 'Erro ao salvar resultado');
       }
     } catch {
       alert('Erro ao salvar resultado');
@@ -421,6 +429,12 @@ export default function AdminPage() {
                         ? <span className="text-orange-400 text-sm font-rajdhani font-bold">FALTAM ROUNDS</span>
                         : <span className="text-gray-400 text-sm font-rajdhani">Rounds: {partida.roundsA} - {partida.roundsB}</span>
                     )}
+                    {partida.status === 'finalizada' && partida.fase === 'grupos' && [
+                      { nome: timeA.nome, wo: partida.woA },
+                      { nome: timeB.nome, wo: partida.woB }
+                    ].filter(item => item.wo > 0).map(item => (
+                      <span key={item.nome} className="text-orange-400 text-sm font-rajdhani">WO de {item.nome}: {item.wo} {item.wo === 1 ? 'mapa' : 'mapas'}</span>
+                    ))}
                     <button onClick={() => setPartidaEditandoInfo(partida)} className="px-3 py-2 bg-valorant-blue/10 text-valorant-blue hover:bg-valorant-blue/20 font-rajdhani font-bold text-sm transition-all">EDITAR</button>
                     <button onClick={() => setPartidaEditando(partida)} className="px-3 py-2 bg-yellow-400/10 text-yellow-400 hover:bg-yellow-400/20 font-rajdhani font-bold text-sm transition-all">RESULTADO</button>
                     <button onClick={() => excluirPartida(partida.id)} className="px-3 py-2 bg-valorant-red/10 text-valorant-red hover:bg-valorant-red/20 font-rajdhani font-bold text-sm transition-all">EXCLUIR</button>
@@ -738,7 +752,10 @@ export default function AdminPage() {
                       <th className="text-left bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">TIME</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">PTS</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">MAPAS</th>
-                      <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">ROUNDS</th>
+                      <th title="Rounds ganhos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">ROUNDS</th>
+                      <th title="Rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">R. PERD.</th>
+                      <th title="Diferença: rounds ganhos menos rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">MR</th>
+                      <th title="Mapas perdidos por WO" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">WO</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">V</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">E</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">D</th>
@@ -746,21 +763,24 @@ export default function AdminPage() {
                   </thead>
                   <tbody>
                     {classificacao.length === 0 ? (
-                      <tr><td colSpan={8} className="text-center py-4 text-gray-500">Nenhum time classificado</td></tr>
+                      <tr><td colSpan={11} className="text-center py-4 text-gray-500">Nenhum time classificado</td></tr>
                     ) : (
                       classificacao.map(time => (
                           <tr key={time.id} className="border-b border-white/5 hover:bg-valorant-red/5 transition-colors">
                             <td className="px-4 py-3 font-rajdhani font-bold">#{time.posicao}</td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-3">
-                                <div className="w-1 h-8 rounded-sm" style={{ backgroundColor: time.cor }} />
-                                <Image src={time.logo} alt={time.nome} width={32} height={32} className="w-8 h-8 object-contain" />
-                                <span className="font-semibold">{time.nome}</span>
+                                <div className="w-1 h-8 shrink-0 rounded-sm" style={{ backgroundColor: time.cor }} />
+                                <Image src={time.logo} alt={time.nome} width={32} height={32} className="w-8 h-8 shrink-0 object-contain" />
+                                <span className="font-semibold min-w-[90px] sm:whitespace-nowrap">{time.nome}</span>
                               </div>
                             </td>
                             <td className="text-center px-4 py-3 font-rajdhani font-bold text-valorant-red">{time.pontos}</td>
                             <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.mapasGanhos}</td>
                             <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.roundsGanhos}</td>
+                            <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.roundsPerdidos}</td>
+                            <td className="text-center px-4 py-3 font-rajdhani font-bold">{formatarSaldo(time.roundsGanhos - time.roundsPerdidos)}</td>
+                            <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.mapasPerdidosWo}</td>
                             <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.vitorias}</td>
                             <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.empates}</td>
                             <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.derrotas}</td>
@@ -926,7 +946,7 @@ export default function AdminPage() {
             <h3 className="font-rajdhani font-bold text-2xl mb-2">REGISTRAR RESULTADO</h3>
             <p className="text-gray-400 text-sm mb-6">
               {partidaEditando.fase === 'grupos'
-                ? 'Fase de grupos: melhor de 2 mapas. 2x0 = vitória, 1x1 = empate.'
+                ? 'Fase de grupos: 2 mapas, com pontos por mapa. Mapa ganho = 100, mapa perdido = 25, mapa perdido por WO = 0.'
                 : 'Playoffs: melhor de 3 mapas. Quem fizer 2 pontos primeiro vence.'}
             </p>
 
@@ -977,6 +997,32 @@ export default function AdminPage() {
                   <input id="roundsB" type="number" name="roundsB" min="0" step="1" defaultValue={partidaEditando.roundsB ?? ''} className="admin-input text-center text-2xl py-4" />
                 </div>
               </div>
+              {partidaEditando.fase === 'grupos' && (
+                <>
+                  <div>
+                    <p className="font-rajdhani font-bold tracking-wider text-valorant-red">DERROTA POR WO</p>
+                    <p className="text-gray-500 text-xs mt-1">Marque no time que levou o WO. Ele não ganha os 25 pontos desse mapa; o adversário recebe os 100 normalmente.</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="woA" className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">{getTimePorId(partidaEditando.timeA).nome}</label>
+                      <select id="woA" name="woA" defaultValue={partidaEditando.woA} className="admin-input">
+                        <option value="0">Nenhum</option>
+                        <option value="1">Perdeu 1 mapa por WO</option>
+                        <option value="2">Perdeu 2 mapas por WO</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="woB" className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">{getTimePorId(partidaEditando.timeB).nome}</label>
+                      <select id="woB" name="woB" defaultValue={partidaEditando.woB} className="admin-input">
+                        <option value="0">Nenhum</option>
+                        <option value="1">Perdeu 1 mapa por WO</option>
+                        <option value="2">Perdeu 2 mapas por WO</option>
+                      </select>
+                    </div>
+                  </div>
+                </>
+              )}
               <div>
                 <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">LINK DA TRANSMISSÃO</label>
                 <input type="url" name="transmissao" defaultValue={partidaEditando.transmissao} className="admin-input" />
