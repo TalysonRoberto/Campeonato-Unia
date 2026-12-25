@@ -14,6 +14,8 @@ function docToPartida(doc: any) {
     status: doc.status || 'agendada',
     placarA: doc.placarA || 0,
     placarB: doc.placarB || 0,
+    roundsA: doc.roundsA ?? null,
+    roundsB: doc.roundsB ?? null,
     mapas: doc.mapas || [],
     estatisticas: doc.estatisticas || null,
     vencedor: doc.vencedor || null

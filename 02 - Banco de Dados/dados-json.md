@@ -11,7 +11,7 @@ fonte:
   - lib/mongodb.ts
   - lib/gridfs.ts
   - lib/elos.ts
-atualizado: 2026-12-04
+atualizado: 2026-12-25
 tags: [mongodb, mongoose, gridfs, schema]
 ---
 
@@ -22,7 +22,7 @@ tags: [mongodb, mongoose, gridfs, schema]
 
 ## Coleções
 - **Time:** nome, jogadores, logo/logoId, cor e estatísticas (vitórias, empates, derrotas, pontos, mapas ganhos/perdidos).
-- **Partida:** times, data/horário, transmissão, fase, status, placar, mapas, estatísticas e vencedor.
+- **Partida:** times, data/horário, transmissão, fase, status, placar (mapas ganhos), `roundsA`/`roundsB` (total de rounds no jogo; `null` = não informado, conta 0), mapas, estatísticas e vencedor. Rounds por time são calculados, não gravados em `Time`.
 - **Torneio:** nome, fase atual, status e datas.
 - **Admin:** usuário e senha usados por `/api/admin/login`.
 

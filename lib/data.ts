@@ -6,6 +6,7 @@ import PartidaModel from '@/models/Partida';
 import TorneioModel from '@/models/Torneio';
 import AdminModel from '@/models/Admin';
 import { Jogador, normalizarJogadores } from './elos';
+import { calcularEstatisticas, compararClassificacao } from './classificacao';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'dados.json');
@@ -64,6 +65,8 @@ export interface Time {
   pontos: number;
   mapasGanhos: number;
   mapasPerdidos: number;
+  /** Calculado a partir das partidas; não é gravado no time. */
+  roundsGanhos: number;
 }
 
 export interface Partida {
@@ -77,6 +80,8 @@ export interface Partida {
   status: 'agendada' | 'ao_vivo' | 'finalizada';
   placarA: number;
   placarB: number;
+  roundsA?: number | null;
+  roundsB?: number | null;
   mapas: string[];
   estatisticas: any;
   vencedor: string | null;
@@ -129,7 +134,8 @@ function docToTime(doc: any): Time {
     derrotas: doc.derrotas || 0,
     pontos: doc.pontos || 0,
     mapasGanhos: doc.mapasGanhos || 0,
-    mapasPerdidos: doc.mapasPerdidos || 0
+    mapasPerdidos: doc.mapasPerdidos || 0,
+    roundsGanhos: 0
   };
 }
 
@@ -145,6 +151,8 @@ function docToPartida(doc: any): Partida {
     status: doc.status || 'agendada',
     placarA: doc.placarA || 0,
     placarB: doc.placarB || 0,
+    roundsA: doc.roundsA ?? null,
+    roundsB: doc.roundsB ?? null,
     mapas: doc.mapas || [],
     estatisticas: doc.estatisticas || null,
     vencedor: doc.vencedor || null
@@ -216,50 +224,7 @@ export function gerarId(): string {
 export async function atualizarEstatisticasTimes(dados?: Dados): Promise<void> {
   const data = dados || await carregarDados();
 
-  for (const time of data.times) {
-    time.vitorias = 0;
-    time.empates = 0;
-    time.derrotas = 0;
-    time.pontos = 0;
-    time.mapasGanhos = 0;
-    time.mapasPerdidos = 0;
-  }
-
-  for (const partida of data.partidas) {
-    if (partida.fase !== 'grupos' || partida.status !== 'finalizada') continue;
-
-    const timeA = data.times.find(t => t.id === partida.timeA);
-    const timeB = data.times.find(t => t.id === partida.timeB);
-    if (!timeA || !timeB) continue;
-
-    timeA.mapasGanhos += partida.placarA;
-    timeA.mapasPerdidos += partida.placarB;
-    timeB.mapasGanhos += partida.placarB;
-    timeB.mapasPerdidos += partida.placarA;
-
-    const placarA = partida.placarA;
-    const placarB = partida.placarB;
-
-    // Nova pontuação da fase de grupos:
-    // 2x0 -> vencedor 100 pts, perdedor 25 pts
-    // 1x1 -> empate, ambos 50 pts
-    if (placarA === 2 && placarB === 0) {
-      timeA.vitorias += 1;
-      timeA.pontos += 100;
-      timeB.derrotas += 1;
-      timeB.pontos += 25;
-    } else if (placarB === 2 && placarA === 0) {
-      timeB.vitorias += 1;
-      timeB.pontos += 100;
-      timeA.derrotas += 1;
-      timeA.pontos += 25;
-    } else if (placarA === 1 && placarB === 1) {
-      timeA.empates += 1;
-      timeA.pontos += 50;
-      timeB.empates += 1;
-      timeB.pontos += 50;
-    }
-  }
+  calcularEstatisticas(data.times, data.partidas);
 
   // Persiste no banco ou no JSON
   if (hasDatabaseConnection()) {
@@ -278,18 +243,12 @@ export async function atualizarEstatisticasTimes(dados?: Dados): Promise<void> {
   }
 }
 
-export async function getClassificacao(): Promise<(Time & { posicao: number; saldoMapas: number })[]> {
+export async function getClassificacao(): Promise<(Time & { posicao: number })[]> {
   const dados = await carregarDados();
   await atualizarEstatisticasTimes(dados);
 
-  return dados.times
-    .map(time => ({ ...time, saldoMapas: time.mapasGanhos - time.mapasPerdidos }))
-    .sort((a, b) => {
-      if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-      if (b.saldoMapas !== a.saldoMapas) return b.saldoMapas - a.saldoMapas;
-      if (b.vitorias !== a.vitorias) return b.vitorias - a.vitorias;
-      return a.derrotas - b.derrotas;
-    })
+  return [...dados.times]
+    .sort(compararClassificacao)
     .map((time, index) => ({ ...time, posicao: index + 1 }));
 }
 
@@ -308,14 +267,7 @@ export async function gerarPlayoffsSeNecessario(dados: Dados): Promise<boolean> 
 
   await atualizarEstatisticasTimes(dados);
 
-  const classificacao = [...dados.times].sort((a, b) => {
-    if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-    const saldoA = a.mapasGanhos - a.mapasPerdidos;
-    const saldoB = b.mapasGanhos - b.mapasPerdidos;
-    if (saldoB !== saldoA) return saldoB - saldoA;
-    if (b.vitorias !== a.vitorias) return b.vitorias - a.vitorias;
-    return a.derrotas - b.derrotas;
-  });
+  const classificacao = [...dados.times].sort(compararClassificacao);
 
   dados.torneio.faseAtual = 'playoffs';
   await salvarDados(dados);
@@ -378,14 +330,7 @@ export async function gerarFinalEDisputaTerceiro(dados: Dados): Promise<boolean>
     if (!finalExistente) {
       await atualizarEstatisticasTimes(dados);
 
-      const classificacao = [...dados.times].sort((a, b) => {
-        if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-        const saldoA = a.mapasGanhos - a.mapasPerdidos;
-        const saldoB = b.mapasGanhos - b.mapasPerdidos;
-        if (saldoB !== saldoA) return saldoB - saldoA;
-        if (b.vitorias !== a.vitorias) return b.vitorias - a.vitorias;
-        return a.derrotas - b.derrotas;
-      });
+      const classificacao = [...dados.times].sort(compararClassificacao);
 
       await PartidaModel.create({
         timeA: classificacao[0].id,
@@ -469,7 +414,8 @@ function slotClassificado(posicao: number): Time {
     derrotas: 0,
     pontos: 0,
     mapasGanhos: 0,
-    mapasPerdidos: 0
+    mapasPerdidos: 0,
+    roundsGanhos: 0
   };
 }
 

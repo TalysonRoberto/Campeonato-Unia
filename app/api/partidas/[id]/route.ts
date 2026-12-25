@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import PartidaModel from '@/models/Partida';
+import { normalizarRounds } from '@/lib/classificacao';
 import { carregarDados, atualizarEstatisticasTimes, gerarPlayoffsSeNecessario, gerarFinalEDisputaTerceiro } from '@/lib/data';
 
 function docToPartida(doc: any) {
@@ -15,6 +16,8 @@ function docToPartida(doc: any) {
     status: doc.status || 'agendada',
     placarA: doc.placarA || 0,
     placarB: doc.placarB || 0,
+    roundsA: doc.roundsA ?? null,
+    roundsB: doc.roundsB ?? null,
     mapas: doc.mapas || [],
     estatisticas: doc.estatisticas || null,
     vencedor: doc.vencedor || null
@@ -41,6 +44,9 @@ export async function PUT(
         (partida as any)[campo] = body[campo];
       }
     });
+
+    if (body.roundsA !== undefined) partida.roundsA = normalizarRounds(body.roundsA);
+    if (body.roundsB !== undefined) partida.roundsB = normalizarRounds(body.roundsB);
 
     // Calcula vencedor automaticamente
     if (partida.status === 'finalizada') {

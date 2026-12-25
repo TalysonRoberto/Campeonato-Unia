@@ -21,6 +21,11 @@ interface Time {
   mapasPerdidos: number;
 }
 
+interface TimeClassificado extends Time {
+  posicao: number;
+  roundsGanhos: number;
+}
+
 const CORES_TIME = [
   { nome: 'Teal', valor: '#14b8a6' },
   { nome: 'Roxo', valor: '#a855f7' },
@@ -47,6 +52,8 @@ interface Partida {
   status: 'agendada' | 'ao_vivo' | 'finalizada';
   placarA: number;
   placarB: number;
+  roundsA: number | null;
+  roundsB: number | null;
   vencedor: string | null;
 }
 
@@ -130,15 +137,19 @@ function EditorJogadores({ jogadoresIniciais = [] }: { jogadoresIniciais?: Jogad
   );
 }
 
+const FILTROS_VAZIOS = { equipe: '', data: '', status: '' };
+
 export default function AdminPage() {
   const [logado, setLogado] = useState(false);
   const [senha, setSenha] = useState('');
   const [erroLogin, setErroLogin] = useState(false);
   const [secao, setSecao] = useState('dashboard');
   const [times, setTimes] = useState<Time[]>([]);
+  const [classificacao, setClassificacao] = useState<TimeClassificado[]>([]);
   const [partidas, setPartidas] = useState<Partida[]>([]);
   const [torneio, setTorneio] = useState<Torneio | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [filtros, setFiltros] = useState(FILTROS_VAZIOS);
   const [partidaEditando, setPartidaEditando] = useState<Partida | null>(null);
   const [partidaEditandoInfo, setPartidaEditandoInfo] = useState<Partida | null>(null);
   const [timeEditando, setTimeEditando] = useState<Time | null>(null);
@@ -161,14 +172,17 @@ export default function AdminPage() {
   async function carregarDados() {
     setCarregando(true);
     try {
-      const [timesRes, partidasRes, torneioRes] = await Promise.all([
+      const [timesRes, partidasRes, torneioRes, classificacaoRes] = await Promise.all([
         fetch('/api/times'),
         fetch('/api/partidas'),
-        fetch('/api/torneio')
+        fetch('/api/torneio'),
+        fetch('/api/classificacao')
       ]);
+      if (!classificacaoRes.ok) throw new Error('Erro ao buscar classificação');
       setTimes(await timesRes.json());
       setPartidas(await partidasRes.json());
       setTorneio(await torneioRes.json());
+      setClassificacao(await classificacaoRes.json());
     } catch (erro) {
       console.error(erro);
       alert('Erro ao carregar dados');
@@ -317,6 +331,8 @@ export default function AdminPage() {
       status: dados.status,
       placarA,
       placarB,
+      roundsA: dados.roundsA,
+      roundsB: dados.roundsB,
       transmissao: dados.transmissao || ''
     };
 
@@ -364,12 +380,19 @@ export default function AdminPage() {
     }
   }
 
-  function renderizarListaPartidas(lista: Partida[], titulo: string) {
+  const filtroAtivo = Boolean(filtros.equipe || filtros.data || filtros.status);
+  const partidasFiltradas = partidas.filter(p =>
+    (!filtros.equipe || p.timeA === filtros.equipe || p.timeB === filtros.equipe) &&
+    (!filtros.data || p.data === filtros.data) &&
+    (!filtros.status || p.status === filtros.status)
+  );
+
+  function renderizarListaPartidas(lista: Partida[], titulo: string, mensagemVazia = 'Nenhuma partida agendada') {
     return (
       <div className="bg-white/5 border border-white/10 p-6 mb-6">
         <h3 className="font-rajdhani font-bold text-xl mb-6">{titulo}</h3>
         {lista.length === 0 ? (
-          <p className="text-gray-500 text-center py-4">Nenhuma partida agendada</p>
+          <p className="text-gray-500 text-center py-4">{mensagemVazia}</p>
         ) : (
           <div className="space-y-4">
             {lista.map(partida => {
@@ -393,6 +416,11 @@ export default function AdminPage() {
                       {partida.status === 'ao_vivo' ? 'AO VIVO' : partida.status === 'finalizada' ? 'FINALIZADA' : 'AGENDADA'}
                     </span>
                     {partida.status === 'finalizada' && <span className="font-rajdhani font-bold">{partida.placarA} - {partida.placarB}</span>}
+                    {partida.status === 'finalizada' && partida.fase === 'grupos' && (
+                      partida.roundsA === null || partida.roundsB === null
+                        ? <span className="text-orange-400 text-sm font-rajdhani font-bold">FALTAM ROUNDS</span>
+                        : <span className="text-gray-400 text-sm font-rajdhani">Rounds: {partida.roundsA} - {partida.roundsB}</span>
+                    )}
                     <button onClick={() => setPartidaEditandoInfo(partida)} className="px-3 py-2 bg-valorant-blue/10 text-valorant-blue hover:bg-valorant-blue/20 font-rajdhani font-bold text-sm transition-all">EDITAR</button>
                     <button onClick={() => setPartidaEditando(partida)} className="px-3 py-2 bg-yellow-400/10 text-yellow-400 hover:bg-yellow-400/20 font-rajdhani font-bold text-sm transition-all">RESULTADO</button>
                     <button onClick={() => excluirPartida(partida.id)} className="px-3 py-2 bg-valorant-red/10 text-valorant-red hover:bg-valorant-red/20 font-rajdhani font-bold text-sm transition-all">EXCLUIR</button>
@@ -657,8 +685,45 @@ export default function AdminPage() {
                   AGENDAR FASE DE GRUPOS
                 </button>
               </div>
-              {renderizarListaPartidas(partidas.filter(p => p.fase === 'grupos'), 'FASE DE GRUPOS')}
-              {partidas.some(p => p.fase !== 'grupos') && renderizarListaPartidas(partidas.filter(p => p.fase !== 'grupos'), 'PLAYOFFS')}
+              <div className="bg-white/5 border border-white/10 p-6">
+                <h3 className="font-rajdhani font-bold text-xl mb-4">FILTRAR PARTIDAS</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label htmlFor="filtro-equipe" className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">EQUIPE</label>
+                    <select id="filtro-equipe" value={filtros.equipe} onChange={e => setFiltros({ ...filtros, equipe: e.target.value })} className="admin-input">
+                      <option value="">Todas</option>
+                      {[...times].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(time => (
+                        <option key={time.id} value={time.id}>{time.nome}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="filtro-data" className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">DATA</label>
+                    <input id="filtro-data" type="date" value={filtros.data} onChange={e => setFiltros({ ...filtros, data: e.target.value })} className="admin-input" />
+                  </div>
+                  <div>
+                    <label htmlFor="filtro-status" className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">STATUS</label>
+                    <select id="filtro-status" value={filtros.status} onChange={e => setFiltros({ ...filtros, status: e.target.value })} className="admin-input">
+                      <option value="">Todos</option>
+                      <option value="agendada">Agendada</option>
+                      <option value="ao_vivo">Ao vivo</option>
+                      <option value="finalizada">Finalizada</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-4 mt-4 min-h-9">
+                  <p className="text-gray-400 text-sm">Mostrando {partidasFiltradas.length} de {partidas.length} partidas</p>
+                  {filtroAtivo && (
+                    <button type="button" onClick={() => setFiltros(FILTROS_VAZIOS)} className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-rajdhani font-bold text-sm transition-all">LIMPAR FILTROS</button>
+                  )}
+                </div>
+              </div>
+              {renderizarListaPartidas(
+                partidasFiltradas.filter(p => p.fase === 'grupos'),
+                'FASE DE GRUPOS',
+                filtroAtivo ? 'Nenhuma partida encontrada com esses filtros' : undefined
+              )}
+              {partidasFiltradas.some(p => p.fase !== 'grupos') && renderizarListaPartidas(partidasFiltradas.filter(p => p.fase !== 'grupos'), 'PLAYOFFS')}
             </div>
           )}
 
@@ -671,29 +736,21 @@ export default function AdminPage() {
                     <tr>
                       <th className="text-left bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">POS</th>
                       <th className="text-left bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">TIME</th>
+                      <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">PTS</th>
+                      <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">MAPAS</th>
+                      <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">ROUNDS</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">V</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">E</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">D</th>
-                      <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">SALDO</th>
-                      <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">PTS</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {times.length === 0 ? (
-                      <tr><td colSpan={7} className="text-center py-4 text-gray-500">Nenhum time classificado</td></tr>
+                    {classificacao.length === 0 ? (
+                      <tr><td colSpan={8} className="text-center py-4 text-gray-500">Nenhum time classificado</td></tr>
                     ) : (
-                      [...times]
-                        .sort((a, b) => {
-                          if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-                          const saldoA = a.mapasGanhos - a.mapasPerdidos;
-                          const saldoB = b.mapasGanhos - b.mapasPerdidos;
-                          if (saldoB !== saldoA) return saldoB - saldoA;
-                          if (b.vitorias !== a.vitorias) return b.vitorias - a.vitorias;
-                          return a.derrotas - b.derrotas;
-                        })
-                        .map((time, index) => (
+                      classificacao.map(time => (
                           <tr key={time.id} className="border-b border-white/5 hover:bg-valorant-red/5 transition-colors">
-                            <td className="px-4 py-3 font-rajdhani font-bold">#{index + 1}</td>
+                            <td className="px-4 py-3 font-rajdhani font-bold">#{time.posicao}</td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-3">
                                 <div className="w-1 h-8 rounded-sm" style={{ backgroundColor: time.cor }} />
@@ -701,13 +758,14 @@ export default function AdminPage() {
                                 <span className="font-semibold">{time.nome}</span>
                               </div>
                             </td>
+                            <td className="text-center px-4 py-3 font-rajdhani font-bold text-valorant-red">{time.pontos}</td>
+                            <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.mapasGanhos}</td>
+                            <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.roundsGanhos}</td>
                             <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.vitorias}</td>
                             <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.empates}</td>
                             <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.derrotas}</td>
-                            <td className="text-center px-4 py-3 font-rajdhani font-bold">{time.mapasGanhos - time.mapasPerdidos}</td>
-                            <td className="text-center px-4 py-3 font-rajdhani font-bold text-valorant-red">{time.pontos}</td>
                           </tr>
-                        ))
+                      ))
                     )}
                   </tbody>
                 </table>
@@ -894,6 +952,7 @@ export default function AdminPage() {
                   <option value="finalizada">Finalizada</option>
                 </select>
               </div>
+              <p className="font-rajdhani font-bold tracking-wider text-valorant-red">MAPAS GANHOS</p>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">{getTimePorId(partidaEditando.timeA).nome}</label>
@@ -902,6 +961,20 @@ export default function AdminPage() {
                 <div>
                   <label className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">{getTimePorId(partidaEditando.timeB).nome}</label>
                   <input type="number" name="placarB" min="0" max={partidaEditando.fase === 'grupos' ? 2 : 3} defaultValue={partidaEditando.placarB} className="admin-input text-center text-2xl py-4" />
+                </div>
+              </div>
+              <div>
+                <p className="font-rajdhani font-bold tracking-wider text-valorant-red">ROUNDS GANHOS</p>
+                <p className="text-gray-500 text-xs mt-1">Some os rounds de todos os mapas do jogo. Ex.: 13 no 1º mapa + 10 no 2º = 23.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="roundsA" className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">{getTimePorId(partidaEditando.timeA).nome}</label>
+                  <input id="roundsA" type="number" name="roundsA" min="0" step="1" defaultValue={partidaEditando.roundsA ?? ''} className="admin-input text-center text-2xl py-4" />
+                </div>
+                <div>
+                  <label htmlFor="roundsB" className="block text-sm font-rajdhani font-bold tracking-wider text-gray-400 mb-2">{getTimePorId(partidaEditando.timeB).nome}</label>
+                  <input id="roundsB" type="number" name="roundsB" min="0" step="1" defaultValue={partidaEditando.roundsB ?? ''} className="admin-input text-center text-2xl py-4" />
                 </div>
               </div>
               <div>

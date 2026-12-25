@@ -9,9 +9,10 @@ fonte:
   - app/assistir/[partidaId]/page.tsx
   - app/api/**/route.ts
   - lib/data.ts
+  - lib/classificacao.ts
   - lib/elos.ts
 camada: fullstack
-atualizado: 2026-12-12
+atualizado: 2026-12-25
 tags: [nextjs, app-router, api-routes, react, mongodb]
 ---
 
@@ -40,7 +41,8 @@ tags: [nextjs, app-router, api-routes, react, mongodb]
 | GET | `/api/imagem/[id]` | Serve logo do GridFS |
 
 ## Regras de negócio
-- **Grupos (MD2):** 2×0 = vitória (100/25 pts); 1×1 = empate (50/50 pts). Desempate por saldo de mapas, vitórias e derrotas.
+- **Grupos (MD2):** 2×0 = vitória (100/25 pts); 1×1 = empate (50/50 pts). Desempate: mapas ganhos > rounds ganhos > vitórias > menos derrotas. Regra única em `lib/classificacao.ts` (funções puras), usada pela tabela, admin e geração de playoffs.
+- **Tabela:** pública desde o início (parcial); a coluna STATUS só aparece com os grupos encerrados. Colunas: PTS, MAPAS, ROUNDS, V, E, D.
 - **Playoffs (MD3):** 1º×3º e 2º×4º; perdedores disputam 3º. Preview usa placeholders até todas as partidas dos grupos terminarem.
 - **Elos:** cada jogador é `{ nome, elo }`; nicks antigos em string são normalizados como `indefinido`. Catálogo e arquivos em `lib/elos.ts`; ícones em `public/img/elos/`.
 - **Detalhes do elo (por time):** campo `mostrarDetalhesElo` (padrão `true`; ausente = true). Checkbox no admin (criar/editar). Ligado: ícone + "Ouro 3"; desligado: só "Ouro" (`nomeEloSemNivel`). No PUT só é alterado se vier `mostrarDetalhesEloEnviado` (checkbox desmarcado não vai no FormData).

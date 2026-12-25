@@ -26,6 +26,7 @@ export default async function HomePage() {
   const dados = await carregarDados();
   const classificacao = await getClassificacao();
   const chaveamento = await getChaveamento();
+  const gruposFinalizados = faseDeGruposFinalizada(dados);
   const partidasFinalizadas = dados.partidas.filter(p => p.status === 'finalizada');
 
   return (
@@ -164,77 +165,77 @@ export default async function HomePage() {
           <div className="mb-12">
             <h2 className="font-rajdhani font-bold text-4xl md:text-5xl mb-2">TABELA DE <span className="text-valorant-red">CLASSIFICAÇÃO</span></h2>
             <div className="h-1 w-24 bg-valorant-red" />
+            {!gruposFinalizados && (
+              <p className="text-gray-400 mt-4">Classificação parcial, atualizada conforme os jogos da fase de grupos terminam.</p>
+            )}
           </div>
-          {!faseDeGruposFinalizada(dados) ? (
-            <div className="text-center py-12 text-gray-500 bg-white/5 border border-white/10">
-              <p className="text-xl font-rajdhani mb-2">CLASSIFICAÇÃO INDISPONÍVEL</p>
-              <p>A classificação será exibida após o término de todos os jogos da fase de grupos.</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th className="text-left bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">POS</th>
+                  <th className="text-left bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">TIME</th>
+                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">PTS</th>
+                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">MAPAS</th>
+                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">ROUNDS</th>
+                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">V</th>
+                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">E</th>
+                  <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">D</th>
+                  {gruposFinalizados && <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">STATUS</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {classificacao.length === 0 ? (
                   <tr>
-                    <th className="text-left bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">POS</th>
-                    <th className="text-left bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">TIME</th>
-                    <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">V</th>
-                    <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">E</th>
-                    <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">D</th>
-                    <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">SALDO</th>
-                    <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">PTS</th>
-                    <th className="text-center bg-valorant-red/10 px-6 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">STATUS</th>
+                    <td colSpan={gruposFinalizados ? 9 : 8} className="text-center py-12 text-gray-500">
+                      <p className="text-xl font-rajdhani">Nenhum time inscrito ainda</p>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {classificacao.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="text-center py-12 text-gray-500">
-                        <p className="text-xl font-rajdhani">Nenhuma partida registrada</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    classificacao.map((time, index) => {
-                      const totalTimes = classificacao.length;
-                      let status = '';
-                      let statusClass = '';
+                ) : (
+                  classificacao.map((time, index) => {
+                    const totalTimes = classificacao.length;
+                    let status = '';
+                    let statusClass = '';
 
-                      if (totalTimes <= 4) {
-                        if (index === 0) { status = 'FINAL'; statusClass = 'text-yellow-400'; }
-                        else if (index === 1 || index === 2) { status = 'SEMIFINAL'; statusClass = 'text-valorant-red'; }
-                        else { status = 'ELIMINADO'; statusClass = 'text-gray-500'; }
-                      } else {
-                        status = index < 4 ? 'PLAYOFFS' : 'ELIMINADO';
-                        statusClass = index < 4 ? 'text-valorant-red' : 'text-gray-500';
-                      }
+                    if (totalTimes <= 4) {
+                      if (index === 0) { status = 'FINAL'; statusClass = 'text-yellow-400'; }
+                      else if (index === 1 || index === 2) { status = 'SEMIFINAL'; statusClass = 'text-valorant-red'; }
+                      else { status = 'ELIMINADO'; statusClass = 'text-gray-500'; }
+                    } else {
+                      status = index < 4 ? 'PLAYOFFS' : 'ELIMINADO';
+                      statusClass = index < 4 ? 'text-valorant-red' : 'text-gray-500';
+                    }
 
-                      const posClass = index === 0 ? 'text-yellow-400' : index === 1 ? 'text-gray-300' : index === 2 ? 'text-orange-400' : 'text-white';
+                    const posClass = index === 0 ? 'text-yellow-400' : index === 1 ? 'text-gray-300' : index === 2 ? 'text-orange-400' : 'text-white';
 
-                      return (
-                        <tr key={time.id} className="hover:bg-valorant-red/5 transition-colors border-b border-white/5">
-                          <td className={`px-6 py-5 font-rajdhani font-bold text-xl ${posClass}`}>#{time.posicao}</td>
-                          <td className="px-6 py-5">
-                            <div className="flex items-center gap-3">
-                              <div className="w-1.5 h-10 rounded-sm" style={{ backgroundColor: time.cor }} />
-                              <Image src={time.logo} alt={time.nome} width={40} height={40} className="w-10 h-10 object-contain" />
-                              <span className="font-semibold">{time.nome}</span>
-                            </div>
-                          </td>
-                          <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.vitorias}</td>
-                          <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.empates}</td>
-                          <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.derrotas}</td>
-                          <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.mapasGanhos - time.mapasPerdidos}</td>
-                          <td className="text-center px-6 py-5 font-rajdhani font-bold text-xl text-valorant-red">{time.pontos}</td>
+                    return (
+                      <tr key={time.id} className="hover:bg-valorant-red/5 transition-colors border-b border-white/5">
+                        <td className={`px-6 py-5 font-rajdhani font-bold text-xl ${posClass}`}>#{time.posicao}</td>
+                        <td className="px-6 py-5">
+                          <div className="flex items-center gap-3">
+                            <div className="w-1.5 h-10 rounded-sm" style={{ backgroundColor: time.cor }} />
+                            <Image src={time.logo} alt={time.nome} width={40} height={40} className="w-10 h-10 object-contain" />
+                            <span className="font-semibold">{time.nome}</span>
+                          </div>
+                        </td>
+                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-xl text-valorant-red">{time.pontos}</td>
+                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.mapasGanhos}</td>
+                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.roundsGanhos}</td>
+                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.vitorias}</td>
+                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.empates}</td>
+                        <td className="text-center px-6 py-5 font-rajdhani font-bold text-lg">{time.derrotas}</td>
+                        {gruposFinalizados && (
                           <td className="text-center px-6 py-5">
                             <span className={`${statusClass} font-rajdhani font-bold text-sm tracking-wider`}>{status}</span>
                           </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
+                        )}
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 

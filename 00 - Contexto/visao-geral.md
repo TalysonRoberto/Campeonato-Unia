@@ -7,7 +7,7 @@ fonte:
   - README.md
   - package.json
   - app/layout.tsx
-atualizado: 2026-11-03
+atualizado: 2026-12-25
 tags: [overview, stack, campeonato-unia]
 ---
 
@@ -23,7 +23,7 @@ Sistema de gerenciamento de torneio interno de VALORANT. Permite:
 - Cadastrar times com nome, jogadores e logo.
 - Agendar partidas (fase de grupos e playoffs) com link de transmissão do YouTube.
 - Registrar resultados manualmente (placar MD3).
-- Calcular classificação por pontos corridos (vitória = 50 pts).
+- Calcular classificação por pontos corridos (vitória 100, empate 50, derrota 25).
 - Gerar chaveamento de playoffs dinamicamente conforme a quantidade de times.
 
 ## Stack
