@@ -57,6 +57,7 @@ interface Partida {
   placarB: number;
   roundsA: number | null;
   roundsB: number | null;
+  mapasEmpatados: number;
   woA: number;
   woB: number;
   vencedor: string | null;
@@ -338,6 +339,7 @@ export default function AdminPage() {
       placarB,
       roundsA: dados.roundsA,
       roundsB: dados.roundsB,
+      mapasEmpatados: dados.mapasEmpatados,
       woA: dados.woA,
       woB: dados.woB,
       transmissao: dados.transmissao || ''
@@ -428,6 +430,9 @@ export default function AdminPage() {
                       partida.roundsA === null || partida.roundsB === null
                         ? <span className="text-orange-400 text-sm font-rajdhani font-bold">FALTAM ROUNDS</span>
                         : <span className="text-gray-400 text-sm font-rajdhani">Rounds: {partida.roundsA} - {partida.roundsB}</span>
+                    )}
+                    {partida.status === 'finalizada' && partida.fase === 'grupos' && partida.mapasEmpatados > 0 && (
+                      <span className="text-gray-400 text-sm font-rajdhani">{partida.mapasEmpatados} {partida.mapasEmpatados === 1 ? 'mapa empatado' : 'mapas empatados'}</span>
                     )}
                     {partida.status === 'finalizada' && partida.fase === 'grupos' && [
                       { nome: timeA.nome, wo: partida.woA },
@@ -752,13 +757,13 @@ export default function AdminPage() {
                       <th className="text-left bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">TIME</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">PTS</th>
                       <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">MAPAS</th>
-                      <th title="Rounds ganhos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">ROUNDS</th>
-                      <th title="Rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">R. PERD.</th>
+                      <th title="Rounds ganhos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">VR</th>
+                      <th title="Rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">DR</th>
                       <th title="Diferença: rounds ganhos menos rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">MR</th>
                       <th title="Mapas perdidos por WO" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">WO</th>
-                      <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">V</th>
-                      <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">E</th>
-                      <th className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">D</th>
+                      <th title="Jogos vencidos" className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">V</th>
+                      <th title="Mapas empatados" className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">E</th>
+                      <th title="Jogos perdidos" className="text-center bg-valorant-red/10 px-4 py-3 font-rajdhani font-bold text-valorant-red border-b-2 border-valorant-red">D</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -946,7 +951,7 @@ export default function AdminPage() {
             <h3 className="font-rajdhani font-bold text-2xl mb-2">REGISTRAR RESULTADO</h3>
             <p className="text-gray-400 text-sm mb-6">
               {partidaEditando.fase === 'grupos'
-                ? 'Fase de grupos: 2 mapas, com pontos por mapa. Mapa ganho = 100, mapa perdido = 25, mapa perdido por WO = 0.'
+                ? 'Fase de grupos: 2 mapas, com pontos por mapa. Mapa ganho = 100, empatado = 50, perdido = 25, perdido por WO = 0.'
                 : 'Playoffs: melhor de 3 mapas. Quem fizer 2 pontos primeiro vence.'}
             </p>
 
@@ -983,6 +988,17 @@ export default function AdminPage() {
                   <input type="number" name="placarB" min="0" max={partidaEditando.fase === 'grupos' ? 2 : 3} defaultValue={partidaEditando.placarB} className="admin-input text-center text-2xl py-4" />
                 </div>
               </div>
+              {partidaEditando.fase === 'grupos' && (
+                <div>
+                  <label htmlFor="mapasEmpatados" className="block font-rajdhani font-bold tracking-wider text-valorant-red">MAPAS EMPATADOS</label>
+                  <p className="text-gray-500 text-xs mt-1 mb-2">Mapas que terminaram 12 x 12: 50 pontos para cada time. Mapas ganhos + empatados precisam somar 2.</p>
+                  <select id="mapasEmpatados" name="mapasEmpatados" defaultValue={partidaEditando.mapasEmpatados} className="admin-input">
+                    <option value="0">Nenhum</option>
+                    <option value="1">1 mapa</option>
+                    <option value="2">2 mapas</option>
+                  </select>
+                </div>
+              )}
               <div>
                 <p className="font-rajdhani font-bold tracking-wider text-valorant-red">ROUNDS GANHOS</p>
                 <p className="text-gray-500 text-xs mt-1">Some os rounds de todos os mapas do jogo. Ex.: 13 no 1º mapa + 10 no 2º = 23.</p>

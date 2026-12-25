@@ -18,6 +18,7 @@ function docToPartida(doc: any) {
     placarB: doc.placarB || 0,
     roundsA: doc.roundsA ?? null,
     roundsB: doc.roundsB ?? null,
+    mapasEmpatados: doc.mapasEmpatados || 0,
     woA: doc.woA || 0,
     woB: doc.woB || 0,
     mapas: doc.mapas || [],
@@ -49,13 +50,16 @@ export async function PUT(
 
     if (body.roundsA !== undefined) partida.roundsA = normalizarRounds(body.roundsA);
     if (body.roundsB !== undefined) partida.roundsB = normalizarRounds(body.roundsB);
+    if (body.mapasEmpatados !== undefined) partida.mapasEmpatados = normalizarRounds(body.mapasEmpatados) ?? 0;
     if (body.woA !== undefined) partida.woA = normalizarRounds(body.woA) ?? 0;
     if (body.woB !== undefined) partida.woB = normalizarRounds(body.woB) ?? 0;
 
-    if (partida.fase === 'grupos' && partida.status === 'finalizada') {
+    // Só valida ao registrar resultado; editar data/transmissão de um jogo antigo não é bloqueado.
+    if (body.placarA !== undefined && partida.fase === 'grupos' && partida.status === 'finalizada') {
       const erroResultado = validarResultadoGrupos({
         placarA: Number(partida.placarA) || 0,
         placarB: Number(partida.placarB) || 0,
+        mapasEmpatados: partida.mapasEmpatados || 0,
         woA: partida.woA || 0,
         woB: partida.woB || 0
       });
@@ -68,10 +72,10 @@ export async function PUT(
       const placarB = Number(partida.placarB) || 0;
 
       if (partida.fase === 'grupos') {
-        // Fase de grupos: melhor de 2 (2x0 ou 1x1)
-        if (placarA === 2 && placarB === 0) {
+        // Fase de grupos: 2 mapas; vence quem ganhou mais (2x0, ou 1x0 com um mapa empatado)
+        if (placarA > placarB) {
           partida.vencedor = partida.timeA;
-        } else if (placarB === 2 && placarA === 0) {
+        } else if (placarB > placarA) {
           partida.vencedor = partida.timeB;
         } else {
           partida.vencedor = null; // empate

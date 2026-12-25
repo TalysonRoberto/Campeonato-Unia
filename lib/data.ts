@@ -84,6 +84,7 @@ export interface Partida {
   placarB: number;
   roundsA?: number | null;
   roundsB?: number | null;
+  mapasEmpatados?: number;
   woA?: number;
   woB?: number;
   mapas: string[];
@@ -159,6 +160,7 @@ function docToPartida(doc: any): Partida {
     placarB: doc.placarB || 0,
     roundsA: doc.roundsA ?? null,
     roundsB: doc.roundsB ?? null,
+    mapasEmpatados: doc.mapasEmpatados || 0,
     woA: doc.woA || 0,
     woB: doc.woB || 0,
     mapas: doc.mapas || [],

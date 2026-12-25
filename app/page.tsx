@@ -178,13 +178,13 @@ export default async function HomePage() {
                   <th className="text-left bg-valorant-red/10 px-4 py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">TIME</th>
                   <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">PTS</th>
                   <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">MAPAS</th>
-                  <th title="Rounds ganhos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">ROUNDS</th>
-                  <th title="Rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">R. PERD.</th>
+                  <th title="Rounds ganhos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">VR</th>
+                  <th title="Rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">DR</th>
                   <th title="Diferença: rounds ganhos menos rounds perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">MR</th>
                   <th title="Mapas perdidos por WO" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">WO</th>
-                  <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">V</th>
-                  <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">E</th>
-                  <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">D</th>
+                  <th title="Jogos vencidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">V</th>
+                  <th title="Mapas empatados" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">E</th>
+                  <th title="Jogos perdidos" className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">D</th>
                   {gruposFinalizados && <th className="text-center bg-valorant-red/10 px-4 whitespace-nowrap py-4 font-rajdhani font-bold tracking-wider text-valorant-red border-b-2 border-valorant-red">STATUS</th>}
                 </tr>
               </thead>
@@ -287,6 +287,9 @@ export default async function HomePage() {
                         <div className="flex flex-col items-center px-4">
                           {placar}
                           <span className="text-gray-500 text-sm font-rajdhani mt-1">MD2</span>
+                          {partida.status === 'finalizada' && partida.fase === 'grupos' && !!partida.mapasEmpatados && (
+                            <span className="text-gray-400 text-xs font-rajdhani whitespace-nowrap">{partida.mapasEmpatados} {partida.mapasEmpatados === 1 ? 'mapa empatado' : 'mapas empatados'}</span>
+                          )}
                         </div>
                         <div className="flex flex-col items-center flex-1">
                           <Image src={timeB.logo} alt={timeB.nome} width={64} height={64} className="w-16 h-16 object-contain mb-2" />

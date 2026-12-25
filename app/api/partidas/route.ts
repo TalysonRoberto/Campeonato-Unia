@@ -16,6 +16,7 @@ function docToPartida(doc: any) {
     placarB: doc.placarB || 0,
     roundsA: doc.roundsA ?? null,
     roundsB: doc.roundsB ?? null,
+    mapasEmpatados: doc.mapasEmpatados || 0,
     woA: doc.woA || 0,
     woB: doc.woB || 0,
     mapas: doc.mapas || [],

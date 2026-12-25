@@ -41,8 +41,8 @@ tags: [nextjs, app-router, api-routes, react, mongodb]
 | GET | `/api/imagem/[id]` | Serve logo do GridFS |
 
 ## Regras de negócio
-- **Grupos (MD2):** pontos por **mapa**: ganho 100, perdido 25, perdido por WO 0 (2×0 = 200/50; 1×1 = 125/125). V/E/D são por jogo e não dão pontos. A API recusa soma de mapas > 2 e WO > mapas perdidos. Desempate: mapas ganhos > rounds ganhos > vitórias > menos derrotas. Regra única em `lib/classificacao.ts` (funções puras), usada pela tabela, admin e geração de playoffs.
-- **Tabela:** pública desde o início (parcial); a coluna STATUS só aparece com os grupos encerrados. Colunas: PTS, MAPAS, ROUNDS (ganhos), R. PERD., MR (ganhos − perdidos, só exibição), WO (mapas perdidos por WO), V, E, D.
+- **Grupos (MD2):** pontos por **mapa**: ganho 100, empatado (12×12) 50, perdido 25, perdido por WO 0 (2×0 = 200/50; 1×1 = 125/125). V e D são por **jogo** (quem ganhou mais mapas); E é por **mapa** empatado — um 1×1 não conta em nenhum dos três. A API exige ganhos + empatados = 2 e recusa WO > mapas perdidos. Desempate: mapas ganhos > rounds ganhos > vitórias > menos derrotas. Regra única em `lib/classificacao.ts` (funções puras), usada pela tabela, admin e geração de playoffs.
+- **Tabela:** pública desde o início (parcial); a coluna STATUS só aparece com os grupos encerrados. Colunas: PTS, MAPAS, VR (rounds ganhos), DR (rounds perdidos), MR (ganhos − perdidos, só exibição), WO (mapas perdidos por WO), V, E, D.
 - **Playoffs (MD3):** 1º×3º e 2º×4º; perdedores disputam 3º. Preview usa placeholders até todas as partidas dos grupos terminarem.
 - **Elos:** cada jogador é `{ nome, elo }`; nicks antigos em string são normalizados como `indefinido`. Catálogo e arquivos em `lib/elos.ts`; ícones em `public/img/elos/`.
 - **Detalhes do elo (por time):** campo `mostrarDetalhesElo` (padrão `true`; ausente = true). Checkbox no admin (criar/editar). Ligado: ícone + "Ouro 3"; desligado: só "Ouro" (`nomeEloSemNivel`). No PUT só é alterado se vier `mostrarDetalhesEloEnviado` (checkbox desmarcado não vai no FormData).

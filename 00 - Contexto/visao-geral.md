@@ -23,7 +23,7 @@ Sistema de gerenciamento de torneio interno de VALORANT. Permite:
 - Cadastrar times com nome, jogadores e logo.
 - Agendar partidas (fase de grupos e playoffs) com link de transmissão do YouTube.
 - Registrar resultados manualmente (placar MD3).
-- Calcular classificação por pontos por mapa (ganho 100, perdido 25, perdido por WO 0).
+- Calcular classificação por pontos por mapa (ganho 100, empatado 50, perdido 25, perdido por WO 0).
 - Gerar chaveamento de playoffs dinamicamente conforme a quantidade de times.
 
 ## Stack
